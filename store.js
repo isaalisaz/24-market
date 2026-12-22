@@ -23,20 +23,22 @@ const save=async({filename,data})=>{if(window.AndroidApp){if(!AndroidApp.save(fi
 window.claude={use:async n=>n==='db'?(await ready,{doc,collection:col}):n==='downloads'?{save}:null};
 window.Backup={
   async save(){await ready;const n=new Date(),d=[n.getFullYear(),n.getMonth()+1,n.getDate()].map(x=>String(x).padStart(2,'0')).join('-');await save({filename:`24-hours-backup-${d}.json`,data:JSON.stringify({app:'24hours',v:1,docs:[...mem]})});try{localStorage.setItem('24bak',Date.now())}catch{}},
-  read(t){const j=JSON.parse(t);if(j.app!=='24hours'||!Array.isArray(j.docs)||!j.docs.every(x=>Array.isArray(x)&&/^(settings|products|customers|days)\/[\w.-]+$/.test(x[0])&&x[1]&&typeof x[1]==='object'))throw Error('bad file');return j.docs},
+  read(t){const j=JSON.parse(t);if(j.app!=='24hours'||!Array.isArray(j.docs)||!j.docs.every(x=>Array.isArray(x)&&/^(settings|products|photos|customers|days)\/[\w.-]+$/.test(x[0])&&x[1]&&typeof x[1]==='object'))throw Error('bad file');return j.docs},
   async restore(docs){const d=await open;await new Promise((ok,no)=>{const t=d.transaction('docs','readwrite'),s=t.objectStore('docs');s.clear();for(const[k,v]of docs)s.put(v,k);t.oncomplete=ok;t.onabort=t.onerror=()=>no(t.error)});bc?.postMessage(1)}};
 // تطبيق أندرويد: نسخة تلقائية مرة باليوم بمجلد Download/24-market
 const today=()=>{const n=new Date();return[n.getFullYear(),n.getMonth()+1,n.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 const auto=async()=>{await ready;if(!window.AndroidApp||!mem.size)return;try{if(localStorage.getItem('24auto')===today())return;if(AndroidApp.auto(`24-hours-auto-${today()}.json`,JSON.stringify({app:'24hours',v:1,docs:[...mem]})))localStorage.setItem('24auto',today())}catch(e){console.error(e)}};
 auto();setInterval(auto,6e5);
 // تطبيق أندرويد: نسخة تلقائية على ملف Google Drive بعد كل تغيير
-if(window.AndroidApp){const L=localStorage;let t,busy=false,sent=0,rev=0;
-  const push=()=>{clearTimeout(t);t=0;if(busy||L.getItem('24dirty')!=='1'||!AndroidApp.cloud()||!mem.has('settings/main'))return;busy=true;sent=rev;AndroidApp.push(JSON.stringify({app:'24hours',v:1,docs:[...mem]}))};
-  changed=()=>{rev++;L.setItem('24dirty','1');t||=setTimeout(push,45000)};
+if(window.AndroidApp){const L=localStorage;let t,busy=false,sent=0,rev=0,size=0,at=0;
+  // إذا كبرت النسخة بسبب الصور، نرسلها أقل حتى نوفّر الإنترنت
+  const later=()=>{t||=setTimeout(push,Math.max(45000,size>1e6?at+6e5-Date.now():0))};
+  const push=()=>{clearTimeout(t);t=0;if(busy||L.getItem('24dirty')!=='1'||!AndroidApp.cloud()||!mem.has('settings/main'))return;if(size>1e6&&Date.now()-at<18e4)return later();busy=true;sent=rev;at=Date.now();const j=JSON.stringify({app:'24hours',v:1,docs:[...mem]});size=j.length;AndroidApp.push(j)};
+  changed=()=>{rev++;L.setItem('24dirty','1');later()};
   const tell=x=>dispatchEvent(new CustomEvent('cloud',{detail:x}));
   window.Cloud={kind:()=>AndroidApp.cloud(),last:()=>+L.getItem('24cloud')||0,failed:()=>L.getItem('24fail')==='1',link:()=>AndroidApp.link(),open:()=>AndroidApp.open(),use:()=>{AndroidApp.useOpened();L.setItem('24dirty','0');L.setItem('24fail','0');L.setItem('24cloud',Date.now())},push,
-    linked(){L.setItem('24dirty','1');push();tell({t:'linked'})},cancelled(){tell({t:'cancel'})},opened(x){tell({t:'opened',x})},
-    done(ok){busy=false;L.setItem('24fail',ok?'0':'1');if(ok){L.setItem('24cloud',Date.now());if(rev===sent)L.setItem('24dirty','0');else t||=setTimeout(push,45000)}tell({t:'done',ok})}};
+    linked(){at=0;L.setItem('24dirty','1');push();tell({t:'linked'})},cancelled(){tell({t:'cancel'})},opened(x){tell({t:'opened',x})},
+    done(ok){busy=false;L.setItem('24fail',ok?'0':'1');if(ok){L.setItem('24cloud',Date.now());if(rev===sent)L.setItem('24dirty','0');else later()}tell({t:'done',ok})}};
   ready.then(push);setInterval(push,3e5);document.addEventListener('visibilitychange',()=>document.hidden&&push())}
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&!window.AndroidApp&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

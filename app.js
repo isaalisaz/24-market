@@ -12,7 +12,7 @@ const back=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);
 const CUR=[['€','يورو',2],['د.ع','دينار عراقي',0],['ل.س','ليرة سورية',2],['ل.ت','ليرة تركية',2],['$','دولار',2],['£','جنيه',2],['kr','كرون',2]];
 
 let db=null,dl=null,mode='load';           // load | live | off
-let S={cur:'€',dec:2,low:5},setDoc=false,P=new Map(),C=new Map(),live=new Map(),old=new Map(),ready={p:0,d:0};
+let S={cur:'€',dec:2,low:5},setDoc=false,P=new Map(),C=new Map(),F=new Map(),live=new Map(),old=new Map(),ready={p:0,d:0};
 let dev=ls.g('24dev');if(!dev){dev=uid();ls.s('24dev',dev)}
 let tab='home',cart=ls.g('24cart')||[],buy=ls.g('24buy')||{sup:'',i:[]},flt='all',per='day',form=null,pay='cash',more={stock:60,inv:30};
 const LIVE0=back(31);
@@ -60,6 +60,16 @@ const byCode=c=>{c=digits(c);return[...P.values()].find(p=>p.b&&(p.b===c||p.b.re
 const nextNo=()=>{const u=new Set([...P.values()].map(p=>p.b));let n=101;while(u.has(String(n)))n++;return String(n)};
 let sold={};const popular=()=>{sold={};for(const s of recs('s',back(30),day()))if(!s.r)for(const l of s.i)sold[l.i]=(sold[l.i]||0)+1};
 
+// ---------- صور المنتجات ----------
+const OKP=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/,urls=new Map();
+const pic=id=>{const d=F.get(id);if(!OKP.test(d||''))return'';const u=urls.get(id);if(u?.d===d)return u.u;if(u)URL.revokeObjectURL(u.u);
+  const[h,b]=d.split(','),x=atob(b),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);const v=URL.createObjectURL(new Blob([a],{type:h.slice(5,-7)}));urls.set(id,{d,u:v});return v};
+function shrink(src,w,h){const c=document.createElement('canvas'),m=Math.min(w,h);c.width=c.height=Math.min(280,m);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,c.width,c.height);return c.toDataURL('image/webp',.68)}
+const setPic=d=>{if(form?.type!=='prod')return;form.ph=d;const u=d===undefined?pic(form.id):d||'';$('f-ph').innerHTML=u?`<img src="${u}" alt="صورة المنتج">`:ic('cam');$('f-phx').hidden=!u};
+let ps=null;async function shoot(){try{ps=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}}})}catch{toast('الكاميرا غير متاحة. اختار صورة من المعرض');return}
+  $('ph').showModal();$('ph-v').srcObject=ps;$('ph-v').play().catch(()=>{})}
+const shootEnd=()=>{ps?.getTracks().forEach(t=>t.stop());ps=null;$('ph-v').srcObject=null};$('ph').addEventListener('close',shootEnd);
+
 // ---------- الرسم ----------
 const qb=p=>{const s=stock(p);return`<span class="q num ${s<=0?'no':s<=p.l?'lo':''}">${qty(s)}</span>`};
 const invoice=s=>`<li><button class="it" data-a="inv" data-v="${esc(s.ref)}"><span class="grow"><b>${esc(s.i.map(l=>l.n).slice(0,2).join('، '))}${s.i.length>2?` و${s.i.length-2} غيرها`:''}</b><span class="dim sm">${s.r?'<span class="bad">إرجاع</span>، ':s.rt?'رجع منها، ':''}${dt(s.t)}، ${esc(how(s))}</span></span><b>${M(sTot(s))}</b></button></li>`;
@@ -87,14 +97,14 @@ home(){const a=agg(day(),day());drawDial(a.s);$('h-rev').textContent=money(a.rev
   $('h-low').innerHTML=low.length?`<ul class="list">${low.slice(0,6).map(p=>`<li><button class="it" data-a="tobuy" data-v="${p.id}"><span class="grow"><b>${esc(p.n)}</b><span class="dim sm">${stock(p)<=0?'خلص':'قرّب يخلص'}، اضغط لإضافته للمشتريات</span></span>${qb(p)}</button></li>`).join('')}</ul>${low.length>6?`<button class="b s w" data-a="golow">عرض الكل (${low.length})</button>`:''}`:`<p class="dim">${P.size?'كل البضاعة كافية.':'بعد ما ضفت منتجات. ابدأ بزر إضافة منتج.'}</p>`;
   const l=recs('s',LIVE0,day()).slice(0,6);$('h-last').innerHTML=l.length?`<ul class="list">${l.map(invoice).join('')}</ul>`:'<p class="dim">أول عملية بيع راح تظهر هنا.</p>'},
 sell(){const q=$('s-q').value,l=prods().filter(p=>match(p,q)).sort((a,b)=>(sold[b.id]||0)-(sold[a.id]||0)),n=Object.fromEntries(cart.map(c=>[c.i,c.q]));
-  $('s-list').innerHTML=l.slice(0,60).map(p=>`<button class="tile" data-a="add" data-v="${p.id}"><b>${esc(p.n)}</b><span><span class="p">${M(p.p)}</span><br><span class="sm ${stock(p)<=0?'bad':'dim'}">${stock(p)<=0?'خلص':'باقي '+qty(stock(p))}</span></span>${n[p.id]?`<span class="n num">${qty(n[p.id])}</span>`:''}</button>`).join('')||`<div class="empty" style="grid-column:1/-1"><h2>${P.size?'ما لقينا هذا المنتج':'ضيف أول منتج حتى تبيع'}</h2><button class="b" data-a="newp">${ic('plus')}إضافة منتج</button></div>`;
+  $('s-list').innerHTML=l.slice(0,60).map(p=>`<button class="tile" data-a="add" data-v="${p.id}">${pic(p.id)?`<img src="${pic(p.id)}" alt="">`:''}<b>${esc(p.n)}</b><span><span class="p">${M(p.p)}</span><br><span class="sm ${stock(p)<=0?'bad':'dim'}">${stock(p)<=0?'خلص':'باقي '+qty(stock(p))}</span></span>${n[p.id]?`<span class="n num">${qty(n[p.id])}</span>`:''}</button>`).join('')||`<div class="empty" style="grid-column:1/-1"><h2>${P.size?'ما لقينا هذا المنتج':'ضيف أول منتج حتى تبيع'}</h2><button class="b" data-a="newp">${ic('plus')}إضافة منتج</button></div>`;
   const c=cart.reduce((a,l)=>a+l.q,0);$('s-bar').hidden=!cart.length;$('t-sell').classList.toggle('has',!!cart.length);$('s-bar').innerHTML=`<span>السلة (${qty(c)})</span><span class="num">${esc(money(cTot()))}</span>`},
 stock(){const all=prods(),q=$('k-q').value;let cap=0,sale=0;for(const p of all){const s=Math.max(0,stock(p));cap+=s*p.k;sale+=s*p.p}
   $('k-cap').textContent=money(cap,false);$('k-sale').textContent=money(sale,false);$('k-gain').textContent=money(sale-cap,false);
   const T={all:()=>true,in:p=>stock(p)>0,low:p=>stock(p)>0&&stock(p)<=p.l,out:p=>stock(p)<=0};
   $('k-f').innerHTML=[['all','الكل'],['in','موجود'],['low','قرّب يخلص'],['out','خلصان']].map(([k,n])=>`<button class="${flt===k?'on':''}" data-a="flt" data-v="${k}">${n} (${all.filter(T[k]).length})</button>`).join('');
   const l=all.filter(p=>T[flt](p)&&match(p,q));
-  $('k-list').innerHTML=l.slice(0,more.stock).map(p=>`<li><button class="it" data-a="edit" data-v="${p.id}"><span class="grow"><b>${esc(p.n)}</b><span class="dim sm"><span class="num">${esc(p.b)}</span>، رأس المال ${M(p.k)}</span></span><span style="text-align:end"><b>${M(p.p)}</b><span class="sm ${p.p<p.k?'bad':'good'}">ربح ${M(p.p-p.k)}</span></span>${qb(p)}</button></li>`).join('')+(l.length>more.stock?`<li><button class="b s w" data-a="more" data-v="stock">عرض المزيد</button></li>`:'')||`<li class="empty" style="margin-top:14px"><h2>${all.length?'ما في منتجات هنا':'المخزون فاضي'}</h2>${all.length?'':`<button class="b" data-a="newp">${ic('plus')}إضافة منتج</button>`}</li>`},
+  $('k-list').innerHTML=l.slice(0,more.stock).map(p=>`<li><button class="it" data-a="edit" data-v="${p.id}">${pic(p.id)?`<img class="th" src="${pic(p.id)}" alt="">`:`<span class="th">${ic('box')}</span>`}<span class="grow"><b>${esc(p.n)}</b><span class="dim sm"><span class="num">${esc(p.b)}</span>، رأس المال ${M(p.k)}</span></span><span style="text-align:end"><b>${M(p.p)}</b><span class="sm ${p.p<p.k?'bad':'good'}">ربح ${M(p.p-p.k)}</span></span>${qb(p)}</button></li>`).join('')+(l.length>more.stock?`<li><button class="b s w" data-a="more" data-v="stock">عرض المزيد</button></li>`:'')||`<li class="empty" style="margin-top:14px"><h2>${all.length?'ما في منتجات هنا':'المخزون فاضي'}</h2>${all.length?'':`<button class="b" data-a="newp">${ic('plus')}إضافة منتج</button>`}</li>`},
 buy(){lines();const h=recs('p',LIVE0,day());$('b-hist').innerHTML=h.slice(0,40).map(s=>`<li><button class="it" data-a="pinv" data-v="${esc(s.ref)}"><span class="grow"><b>${esc(s.sup||s.i.map(l=>l.n).slice(0,2).join('، '))}</b><span class="dim sm">${dt(s.t)}، ${s.i.length} صنف</span></span><b>${M(s.i.reduce((a,l)=>a+l.q*l.k,0))}</b></button></li>`).join('')||'<li class="dim">ما في مشتريات بعد.</li>'},
 rep(){const[a,b]=range();$('r-per').innerHTML=[['day','اليوم'],['yes','أمس'],['week','7 أيام'],['month','هذا الشهر'],['last','الشهر الماضي'],['year','هذه السنة'],['cus','تاريخ محدد']].map(([k,n])=>`<button class="${per===k?'on':''}" data-a="per" data-v="${k}">${n}</button>`).join('');
   $('r-cus').hidden=per!=='cus';const g=agg(a,b);$('r-lab').textContent=g.net<0?'صافي الخسارة':'صافي الربح';$('r-net').textContent=money(g.net);
@@ -136,13 +146,13 @@ const fld=(id,l,v,x='')=>`<label>${l}<input id="${id}" value="${esc(v)}" autocom
 
 function prodForm(id,init={},then){if(!need())return;const p=id?P.get(id):null,v={n:'',b:'',c:'',k:'',p:'',q:'',l:S.low,...(p?{...p,q:stock(p)}:{}),...init};form={type:'prod',id,then,q0:p?stock(p):0};
   const cats=[...new Set([...P.values()].map(x=>x.c).filter(Boolean))];
-  sheet(p?'تعديل المنتج':'منتج جديد',`<form id="pf" class="sh" style="padding:0">${fld('f-n','اسم المنتج',v.n)}
+  sheet(p?'تعديل المنتج':'منتج جديد',`<form id="pf" class="sh" style="padding:0"><div class="row"><button type="button" class="php" id="f-ph" data-a="shoot" aria-label="تصوير المنتج"></button><div class="grow" style="display:grid;gap:8px"><button type="button" class="b i" data-a="shoot">تصوير المنتج</button><div class="row"><button type="button" class="b s grow" data-a="gal">من المعرض</button><button type="button" class="xb" data-a="phx" id="f-phx" aria-label="حذف الصورة" hidden>${ic('x')}</button></div></div></div>${fld('f-n','اسم المنتج',v.n)}
   <label>الباركود أو الرقم<span class="row"><input id="f-b" value="${esc(v.b)}" autocomplete="off" dir="ltr" style="text-align:right"><button type="button" class="b i" data-a="scanf" aria-label="سكان الباركود">${ic('scan')}</button></span></label>
   ${v.b?'':'<button type="button" class="b s" data-a="auto">ما عنده باركود؟ أعطه رقم</button>'}
   <div class="g2">${fld('f-k','رأس المال (للحبة)',v.k,dec)}${fld('f-p','سعر البيع',v.p,dec)}</div><p class="sm" id="f-m"></p>
   <div class="g2">${fld('f-q','الكمية الموجودة',v.q,dec)}${fld('f-l','نبّهني إذا وصلت',v.l,dec)}</div>
   <label>القسم (اختياري)<input id="f-c" value="${esc(v.c)}" list="cats" autocomplete="off"></label><datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <button class="b w">${p?'حفظ':'إضافة المنتج'}</button>${p?`<div class="g2"><button type="button" class="b s" data-a="waste">تسجيل تالف</button><button type="button" class="b d" data-a="delp">حذف المنتج</button></div>`:''}</form>`);margin()}
+  <button class="b w">${p?'حفظ':'إضافة المنتج'}</button>${p?`<div class="g2"><button type="button" class="b s" data-a="waste">تسجيل تالف</button><button type="button" class="b d" data-a="delp">حذف المنتج</button></div>`:''}</form>`);setPic(undefined);margin()}
 const margin=()=>{const k=num($('f-k')?.value),p=num($('f-p')?.value),e=$('f-m');if(!e)return;e.className='sm '+(p<k?'bad':'good');e.textContent=k>=0&&p>0?(p<k?`تنتبه: تخسر ${money(k-p)} بكل حبة`:`تربح ${money(p-k)} بكل حبة، يعني ${Math.round((p-k)/p*100)}% من سعر البيع`):''};
 const val=(id,min=0)=>{const v=num($(id).value);if(!(v>=min)){$(id).focus();return NaN}return v};
 async function saveProd(){const f=form,n=$('f-n').value.trim();if(!n){$('f-n').focus();return toast('اكتب اسم المنتج')}
@@ -151,6 +161,7 @@ async function saveProd(){const f=form,n=$('f-n').value.trim();if(!n){$('f-n').f
   const b=digits($('f-b').value)||nextNo(),dup=byCode(b);if(dup&&dup.id!==f.id)return toast(`هذا الرقم مستخدم للمنتج: ${dup.n}`);
   const d={n,b,c:$('f-c').value.trim(),k,p,l},btn=$('pf').querySelector('.b.w');btn.disabled=true;
   try{let id=f.id;if(id){await move(id,q!==f.q0?q-f.q0:0,d)}else{id=uid();const o={...d,q:{[dev]:q},t:Date.now()};await again(()=>db.doc('products/'+id).set(o));own[id]=q;if(!P.has(id))P.set(id,{...o,id})}
+    if(f.ph!==undefined)await queue('f'+id,()=>again(()=>f.ph?db.doc('photos/'+id).set({d:f.ph}):db.doc('photos/'+id).delete()));
     if(form===f)close();toast(f.id?'انحفظ التعديل':`انضاف ${n}، رقمه ${b}`);redraw();f.then?.(P.get(id))}catch(e){btn.disabled=false;failed(e)}}
 
 // ---------- البيع ----------
@@ -266,7 +277,8 @@ $('c-form').onsubmit=e=>{e.preventDefault();const c=digits($('c-n').value);if(c)
 const code=(c,ok,then)=>{const p=byCode(c);if(p)return ok(p);if($('scn').open)$('scn').close();if(need()){prodForm(null,{b:c},then);toast('منتج جديد. كمّل بياناته ونضيفه')}};
 
 // ---------- الأوامر ----------
-const A={wallets:()=>wallets(),wpick:v=>{wk=v;$('w-f').click()},wdel:v=>ask(`إزالة ${WAL[v]}؟`,'ما عاد يظهر كطريقة دفع. الفواتير القديمة تبقى.','إزالة',async()=>{await setW(v,{qr:''});wallets()}),
+const A={shoot:()=>shoot(),gal:()=>$('p-f').click(),phx:()=>setPic(null),phok:()=>{const v=$('ph-v');if(!v.videoWidth)return;const d=shrink(v,v.videoWidth,v.videoHeight);$('ph').close();setPic(d)},phno:()=>$('ph').close(),
+ wallets:()=>wallets(),wpick:v=>{wk=v;$('w-f').click()},wdel:v=>ask(`إزالة ${WAL[v]}؟`,'ما عاد يظهر كطريقة دفع. الفواتير القديمة تبقى.','إزالة',async()=>{await setW(v,{qr:''});wallets()}),
  wok:(v,b)=>{const r=form.rec,n=digits($('w-no').value).slice(0,60);if(n)r.no=n;finish(b,r)},wback:()=>{const d=form.rec.d;cartSheet();if(d){$('c-d').value=d;sums()}},rm:(v,b)=>{form.rm=v;for(const e of b.parentNode.children)e.classList.toggle('on',e===b)},
  ret:v=>retForm(v),retok:(v,b)=>retOk(b),dmg:(v,b)=>{form.dmg=!!v;for(const e of b.parentNode.children)e.classList.toggle('on',e===b)},
  bill:v=>{const s=find('s',v);if(s)share(bill(s),C.get(s.c)?.ph)},newc:()=>custForm(),cust:v=>custShow(v),custe:()=>custForm(form.id),custok:(v,b)=>custSave(b),
@@ -283,7 +295,7 @@ go:v=>go(v),newp:()=>prodForm(null,tab==='sell'&&$('s-q').value?(/^\d+$/.test(di
  scansell:()=>scan(c=>code(c,add,add),true,'سكان للبيع'),scanstock:()=>scan(c=>code(c,p=>prodForm(p.id)),false),scanbuy:()=>scan(c=>code(c,addBuy,p=>{addBuy(p)}),false,'سكان للشراء'),
  scanf:()=>scan(c=>{$('f-b').value=c;const d=byCode(c);if(d&&d.id!==form?.id)toast(`هذا الباركود مستخدم للمنتج: ${d.n}`)},false),scanx:()=>$('scn').close(),photo:()=>$('c-f').click(),
  auto:(v,b)=>{$('f-b').value=nextNo();b.remove()},
- delp:()=>{const id=form.id,p=P.get(id);ask(`حذف ${p.n}؟`,'ينشال من المخزون والبيع. فواتيره القديمة تبقى.','حذف',async()=>{close();const{id:_,...d}=p;try{await queue('p'+id,()=>again(()=>db.doc('products/'+id).delete()));toast(`انحذف ${p.n}`,()=>again(()=>db.doc('products/'+id).set(d)).catch(failed))}catch(e){failed(e)}})},
+ delp:()=>{const id=form.id,p=P.get(id);ask(`حذف ${p.n}؟`,'ينشال من المخزون والبيع. فواتيره القديمة تبقى.','حذف',async()=>{close();const{id:_,...d}=p,ph=F.get(id);try{await queue('p'+id,()=>again(()=>db.doc('products/'+id).delete()));if(ph)await again(()=>db.doc('photos/'+id).delete());toast(`انحذف ${p.n}`,()=>again(()=>db.doc('products/'+id).set(d)).then(()=>ph&&again(()=>db.doc('photos/'+id).set({d:ph}))).catch(failed))}catch(e){failed(e)}})},
  waste:()=>{const p=P.get(form.id);form={type:'waste',id:p.id};sheet('تسجيل تالف',`<p><b>${esc(p.n)}</b></p><p class="dim sm">للمنتهي أو المكسور. تنقص الكمية وتنحسب خسارة برأس المال.</p>${fld('w-q','كم حبة؟',1,dec)}<button class="b w" data-a="wasteok">تسجيل</button>`)},
  wasteok:async(v,b)=>{const p=P.get(form.id),q=num($('w-q').value);if(!(q>0))return toast('اكتب الكمية');b.disabled=true;try{await log('x',{t:Date.now(),n:`${p.n} × ${qty(q)}`,a:r6(q*p.k),w:1,i:p.id,q});await moves([[p.id,-q]]);close();toast('انسجل التالف')}catch(e){b.disabled=false;failed(e)}},
  flt:v=>{flt=v;draw.stock()},golow:()=>{flt=prods().some(p=>stock(p)<=0)?'out':'low';go('stock')},more:v=>{more[v]+=60;draw[v==='inv'?'rep':'stock']()},
@@ -314,6 +326,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#k-list',prods().map(p=>({
 new ResizeObserver(()=>tab==='rep'&&redraw()).observe($('r-days'));
 function restore(t,after){let d;try{d=Backup.read(t)}catch{return toast('هذا الملف مو نسخة احتياطية من التطبيق')}
   ask('استرجاع النسخة؟',`كل البيانات الحالية على هذا الجهاز تنمسح، ويحل محلها ${d.filter(x=>x[0].startsWith('products/')).length} منتج مع فواتيرهم.`,'استرجاع',async()=>{try{await Backup.restore(d);after?.();cart=[];buy={sup:'',i:[]};keep();location.reload()}catch(x){failed(x)}})}
+$('p-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await createImageBitmap(f,{imageOrientation:'from-image'});setPic(shrink(b,b.width,b.height));b.close()}catch{toast('ما قدرنا نفتح هذه الصورة')}};
 $('w-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!wk)return;toast('جاري قراءة الرمز…');let t=null;try{t=await Barcode.qr(f)}catch(x){console.error(x)}
   if(!t)return toast('ما لقينا رمز QR بالصورة. خذ صورة شاشة أوضح للرمز');const n=$('wn-'+wk)?.value.trim()||'';await setW(wk,{qr:t,name:n});wallets();toast(`تفعّل ${WAL[wk]}. جرّبه بمبلغ صغير`)};
 $('bk-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)restore(await f.text())};
@@ -321,7 +334,7 @@ addEventListener('cloud',({detail:e})=>{if(e.t==='opened')e.x===null?toast('ما
   else if(e.t==='linked')toast(Cloud.kind()==='local'?'اخترت مكان على الموبايل. اربطه مرة ثانية واختار Drive':'انربط. جاري حفظ أول نسخة');
   else if(e.t==='done'&&!e.ok)toast('ما انحفظت النسخة على Drive. نجرب مرة ثانية لوحدنا');
   redraw()});
-window.appBack=()=>{for(const i of['cf','scn','sh'])if($(i).open){if(i==='sh')form=null;$(i).close();return true}if(tab!=='home'){go('home');return true}return false};
+window.appBack=()=>{for(const i of['cf','ph','scn','sh'])if($(i).open){if(i==='sh')form=null;$(i).close();return true}if(tab!=='home'){go('home');return true}return false};
 let today=day();setInterval(()=>{if(day()!==today||tab==='home'){today=day();redraw()}},60000);
 
 // ---------- البداية ----------
@@ -336,6 +349,7 @@ let slow;async function connect(){slow=setTimeout(()=>{if(mode==='load'){mode='s
   const dead=e=>{console.error(e);clearTimeout(slow);mode='off';redraw();toast('انقطع الاتصال بالبيانات. سكّر الصفحة وافتحها من جديد')};
   db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...S,...s.data()};if(S.cur==='ل.س')S.dec=2;setDoc=true}redraw()},dead);
   db.collection('products').onSnapshot(s=>{P=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));up(s.metadata.fromCache?'':'p')},dead);
+  db.collection('photos').onSnapshot(s=>{F=new Map(s.docs.map(d=>[d.id,d.data().d]));for(const[k,u]of urls)if(!F.has(k)){URL.revokeObjectURL(u.u);urls.delete(k)}redraw()},dead);
   db.collection('customers').onSnapshot(s=>{C=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));redraw()},dead);
   db.collection('days').where('d','>=',LIVE0).onSnapshot(s=>{live=new Map(s.docs.map(d=>[d.id,d.data()]));up(s.metadata.fromCache?'':'d')},dead)}
 const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data);
