@@ -71,4 +71,14 @@ async function photo(file){
   for(const m of [1600,1000,2400])for(const k of crops){const e=ean(grab(b,b.width,b.height,k,m));if(e)return norm(e)}
   for(const k of crops.slice(0,3)){const z=await zxing(grab(b,b.width,b.height,k,1200),true);if(z)return norm(z)}
   return null}
-return{frame,photo,ean,warm:loadZ}})();
+// رمز QR لمحفظة: يقرأ محتواه من صورة، ويرسمه من جديد بنفس المحتوى
+async function qr(file){const Z=await loadZ(),b=await createImageBitmap(file,{imageOrientation:'from-image'});if(!Z)return null;
+  const H=new Map([[Z.DecodeHintType.TRY_HARDER,true],[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.QR_CODE]]]);
+  for(const m of [1200,800,2000])for(const k of [[0,0,1,1],[0,.1,1,.5],[0,.3,1,.5],[0,.5,1,.5],[.15,.15,.7,.7]])for(const B of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer])
+    try{const im=grab(b,b.width,b.height,k,m),n=im.width*im.height,l=new Uint8ClampedArray(n),d=im.data;for(let i=0;i<n;i++)l[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+      return new Z.MultiFormatReader().decode(new Z.BinaryBitmap(new B(new Z.RGBLuminanceSource(l,im.width,im.height))),H).getText()}catch{}
+  return null}
+async function drawQr(t){const Z=await loadZ();if(!Z)return'';const m=Z.QRCodeEncoder.encode(t,Z.QRCodeDecoderErrorCorrectionLevel.M,new Map([[Z.EncodeHintType.CHARACTER_SET,'UTF-8']])).getMatrix(),n=m.getWidth();let p='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m.get(x,y)===1)p+=`M${x+4} ${y+4}h1v1h-1z`;
+  return`<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="رمز الدفع"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
+return{frame,photo,ean,qr,drawQr,warm:loadZ}})();
