@@ -1,0 +1,27 @@
+name: apk
+on: {push: {branches: [android, apk-signed]}}
+permissions: {contents: write}
+jobs:
+  build:
+    if: github.ref_name == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash android/build.sh > build.log 2>&1
+      - if: always()
+        run: |
+          mkdir -p p && cp build.log p/ && cp out/unsigned.apk p/ || true
+          cd p && git init -qb apk-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm out
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-out
+  test:
+    if: github.ref_name == 'apk-signed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash test.sh > test.log 2>&1
+      - if: always()
+        run: |
+          mkdir -p p && cp test.log shot*.png p/ || true
+          cd p && git init -qb apk-test && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm out
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-test

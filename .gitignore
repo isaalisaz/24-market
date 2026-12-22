@@ -1,2 +1,4 @@
 24-hours-backup-*.json
 *.csv
+out/
+w/
