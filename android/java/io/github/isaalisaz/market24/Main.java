@@ -196,6 +196,14 @@ public class Main extends Activity {
       });
     }
 
+    /** إرسال نص: لرقم واتساب محدد، أو قائمة المشاركة. */
+    @JavascriptInterface public void share(String text, String phone) {
+      Intent i = phone.matches("\\d{7,15}")
+          ? new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(text)))
+          : Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "إرسال");
+      runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) { } });
+    }
+
     @JavascriptInterface public boolean save(String name, String data) {
       try {
         Uri u = write(name, data);
