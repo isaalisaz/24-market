@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#23266d"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#11122f);--pane:light-dark(#f1f1f9,#1c1e48);--line:light-dark(#dcdcec,#33366e);--ink:light-dark(#17183f,#f2f2ff);--dim:light-dark(#5a5c85,#b3b5dc);--indigo:#23266d;--mag:light-dark(#c4166f,#ff6db4);--btn:#c4166f;--cy:light-dark(#0b7299,#55cdea);--bad:light-dark(#b3261e,#ff9d94)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11122f);--pane:light-dark(#f1f1f9,#1c1e48);--line:light-dark(#dcdcec,#33366e);--ink:light-dark(#17183f,#f2f2ff);--dim:light-dark(#5a5c85,#b3b5dc);--indigo:#23266d;--mag:light-dark(#c4166f,#ff6db4);--btn:#c4166f;--d1:#ff4fa3;--d2:#3fd0ee;--cy:light-dark(#0b7299,#55cdea);--bad:light-dark(#b3261e,#ff9d94)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Alexandria,"Noto Sans Arabic",Tahoma,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -45,8 +45,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .dial{position:relative;width:min(100%,340px);margin:auto}.dial svg{display:block;width:100%}
 .dial .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.dial .c strong{font-size:29px;font-weight:700;line-height:1.2}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.trio div{font-size:14px;color:#cfd1f5}.trio b{display:block;color:#fff;font-size:19px;font-weight:600}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.acts .b.s{background:#fff;color:#23266d}.acts .b.t{background:#ffffff1f;display:grid;gap:0;justify-items:center;align-content:center;min-height:62px;line-height:1.35}.acts .t .sm{color:#cfd1f5;font-weight:400}
-.sec{padding-top:26px}.sec>.row{justify-content:space-between;margin-bottom:6px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.acts .b.s{background:#fff;color:var(--indigo)}.acts .b.t{background:#ffffff1f;display:grid;gap:0;justify-items:center;align-content:center;min-height:62px;line-height:1.35}.acts .t .sm{color:#cfd1f5;font-weight:400}
+.sec{padding-top:26px}.licb{width:100%;min-height:56px;margin-top:16px;padding:10px 16px;border-radius:16px;background:var(--pane);display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:start;line-height:1.4}.licb b{color:var(--mag);flex:none}.licb.x{background:var(--bad);color:light-dark(#fff,#2a0b08)}.licb.x b{color:inherit}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:12px 14px;font:16px/1.5 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}.sec>.row{justify-content:space-between;margin-bottom:6px}
 .gear{color:#fff;width:44px;height:44px;display:grid;place-items:center}
 @media(min-width:760px){.hero .in{grid-template-columns:1fr 1fr;align-items:center;column-gap:40px}.hero .dialw{grid-row:1/4;grid-column:2}.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}}
 </style>
@@ -58,7 +59,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
   <div class="trio"><div><b class="num" id="h-net">0</b>صافي الربح</div><div><b class="num" id="h-cnt">0</b>فاتورة</div><div><b class="num" id="h-exp">0</b>مصاريف وتالف</div></div>
   <div class="acts"><button class="b" data-a="go" data-v="sell"><svg class="i"><use href="#cart"/></svg>بيع جديد</button><button class="b s" data-a="newp"><svg class="i"><use href="#plus"/></svg>إضافة منتج</button><button class="b t" data-a="go" data-v="debt">دفتر الديون<span class="sm num" id="h-debt">0</span></button><button class="b t" data-a="till">جرد الصندوق<span class="sm">كم لازم يكون فيه</span></button></div>
  </div></div>
- <div class="wrap"><div id="h-setup"></div>
+ <div class="wrap"><div id="h-lic"></div><div id="h-setup"></div>
  <div class="two"><div class="sec"><div class="row"><h2>لازم تتعبّى</h2><button class="gear" style="color:inherit" data-a="settings" aria-label="الإعدادات"><svg class="i"><use href="#gear"/></svg></button></div><div id="h-low"></div></div>
  <div class="sec"><div class="row" style="min-height:44px"><h2>آخر الفواتير</h2></div><div id="h-last"></div></div></div></div>
 </section>
@@ -139,7 +140,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 .qk{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px}.qk button{min-height:54px;border-radius:14px;background:var(--pane);font-weight:600}
 #t-sell .tile .n.w{position:static;align-self:flex-start;display:inline-block;height:auto;padding:3px 11px}
 #s-sec{margin-bottom:12px}#k-sec{margin-top:8px}
-.chips{flex-wrap:nowrap}.cam{position:relative;background:#0b0c25;border-radius:18px;overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:22% 9%;border:3px solid #fff;border-radius:16px}.cam i::after{content:"";position:absolute;inset-inline:8px;top:50%;height:2px;background:#ff4fa3}
+.chips{flex-wrap:nowrap}.cam{position:relative;background:#0b0c25;border-radius:18px;overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:22% 9%;border:3px solid #fff;border-radius:16px}.cam i::after{content:"";position:absolute;inset-inline:8px;top:50%;height:2px;background:var(--d1)}
 #toast{position:fixed;inset:auto 0 calc(152px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;max-width:calc(100% - 32px);border:0;border-radius:16px;background:#17183f;color:#fff;padding:12px 18px;box-shadow:0 0 0 1px #5558a5,0 8px 24px #0006}#toast button{color:#6fdcf5;font-weight:700;min-height:32px;padding-inline-start:14px}
 </style>
 <nav><div id="nav"></div></nav>
@@ -155,6 +156,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 <div id="toast" popover="manual" role="status"></div>
 <input type="file" id="p-f" accept="image/*" hidden>
 <input type="file" id="bk-f" accept=".json,application/json" hidden>
+<script src="shop.js"></script>
 <script src="store.js"></script>
 <script src="decode.js"></script>
 <script src="catalog.js"></script>

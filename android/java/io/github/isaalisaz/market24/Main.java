@@ -9,6 +9,11 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.UriPermission;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.SharedPreferences;
+import android.provider.Settings;
+import android.util.Base64;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -29,7 +34,18 @@ import java.io.InputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.math.BigInteger;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONObject;
@@ -37,7 +53,9 @@ import org.json.JSONObject;
 /** يعرض ملفات التطبيق المضمّنة داخل WebView. لا يحمّل أي صفحة من الإنترنت. */
 public class Main extends Activity {
   static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-  static final String DIR = Environment.DIRECTORY_DOWNLOADS + "/24-market/";
+  static final String PUB = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUriELY5nsEYl6TYHpcWDkvWqD+IRv+FofGUMSoRKevSfDV3wDmp9N1iVKPqengT/Xr6nXzumYDo/lhIrrtdOoA==";
+  String shop, dir;
+  long trial;
   WebView web;
   PermissionRequest pending;
   ValueCallback<Uri[]> files;
@@ -46,9 +64,13 @@ public class Main extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    shop = getString(id("shop", "string"));
+    dir = Environment.DIRECTORY_DOWNLOADS + "/" + shop + "/";
+    trial = Long.parseLong(getString(id("trial_minutes", "string"))) * 60000L;
+    if (trial > 0) tick();
     if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
     web = new WebView(this);
-    web.setBackgroundColor(0xff23266d);
+    web.setBackgroundColor(getColor(id("bg", "color")));
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -88,6 +110,58 @@ public class Main extends Activity {
     });
     setContentView(web);
     web.loadUrl(HOME);
+  }
+
+  int id(String name, String type) { return getResources().getIdentifier(name, type, getPackageName()); }
+
+  // ---------- التجربة والتفعيل ----------
+  SharedPreferences lic() { return getSharedPreferences("lic", 0); }
+
+  /** يسجّل أول تشغيل وآخر وقت معروف، حتى ما ينفع ترجيع ساعة الموبايل. يرجع true إذا الساعة رجعت لورا. */
+  synchronized boolean tick() {
+    SharedPreferences p = lic();
+    long now = System.currentTimeMillis(), last = p.getLong("last", 0);
+    SharedPreferences.Editor e = p.edit();
+    if (!p.contains("t0")) e.putLong("t0", now);
+    if (now > last) e.putLong("last", now);
+    e.commit();
+    return now < last - 10 * 60000L;
+  }
+
+  static byte[] sha(String s) throws Exception { return MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)); }
+
+  /** رقم ثابت لهذا الموبايل مع هذا التطبيق. يبقى نفسه بعد حذف التطبيق وتثبيته. */
+  String device() {
+    try {
+      byte[] h = sha("GH1|" + getPackageName() + "|" + Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+      String a = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+      StringBuilder o = new StringBuilder(shop);
+      for (int i = 0; i < 12; i++) { if (i % 4 == 0) o.append('-'); o.append(a.charAt(h[i] & 31)); }
+      return o.toString();
+    } catch (Exception e) { return "?"; }
+  }
+
+  /** الكود: GH1-(مدة)-(توقيع). يرجع -1 إذا غلط، 0 إذا دائم، أو وقت الانتهاء. */
+  long check(String text) {
+    try {
+      Matcher m = Pattern.compile("GH1-([0-9A-Z]{1,9})-([A-Z2-7]{103})").matcher(text.toUpperCase(Locale.ROOT).replaceAll("\\s+", ""));
+      if (!m.find()) return -1;
+      String b32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      byte[] sig = new byte[64];
+      long buf = 0; int bits = 0, n = 0;
+      for (char c : m.group(2).toCharArray()) {
+        buf = (buf << 5 | b32.indexOf(c)) & 0xffff; bits += 5;
+        if (bits >= 8 && n < 64) { bits -= 8; sig[n++] = (byte) (buf >> bits); }
+      }
+      byte[] r = new BigInteger(1, Arrays.copyOfRange(sig, 0, 32)).toByteArray(), s = new BigInteger(1, Arrays.copyOfRange(sig, 32, 64)).toByteArray();
+      ByteArrayOutputStream der = new ByteArrayOutputStream();
+      der.write(0x30); der.write(4 + r.length + s.length);
+      der.write(2); der.write(r.length); der.write(r); der.write(2); der.write(s.length); der.write(s);
+      Signature v = Signature.getInstance("SHA256withECDSA");
+      v.initVerify(KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Base64.decode(PUB, 0))));
+      v.update(("GH1|" + device() + "|" + m.group(1)).getBytes(StandardCharsets.UTF_8));
+      return v.verify(der.toByteArray()) ? Long.parseLong(m.group(1), 36) * 60000L : -1;
+    } catch (Exception e) { return -1; }
   }
 
   void grant(PermissionRequest r) { r.grant(new String[] {PermissionRequest.RESOURCE_VIDEO_CAPTURE}); }
@@ -151,15 +225,59 @@ public class Main extends Activity {
     web.evaluateJavascript("window.appBack?appBack():false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
   }
 
-  /** حفظ الملفات بمجلد Download/24-market. */
+  /** حفظ الملفات بمجلد Download باسم المحل. */
   class Bridge {
+    @JavascriptInterface public String license() {
+      if (trial <= 0) return "{\"state\":\"free\"}";
+      boolean back = tick();
+      SharedPreferences p = lic();
+      long now = Math.max(System.currentTimeMillis(), p.getLong("last", 0)), end = p.getLong("t0", now) + trial;
+      String key = p.getString("key", null);
+      long until = key == null ? -1 : check(key);
+      if (until > 0) end = Math.max(end, until);
+      String state = until == 0 ? "active" : back ? "clock" : now < end ? "trial" : "expired";
+      return "{\"state\":\"" + state + "\",\"left\":" + Math.max(0, end - now) + ",\"device\":\"" + device() + "\"}";
+    }
+
+    @JavascriptInterface public String activate(String text) {
+      long u = check(text);
+      if (u < 0) return "bad";
+      if (u > 0 && u < Math.max(System.currentTimeMillis(), lic().getLong("last", 0))) return "old";
+      lic().edit().putString("key", text).commit();
+      return "ok";
+    }
+
+    @JavascriptInterface public String trialStart() { return trial > 0 ? String.valueOf(lic().getLong("t0", 0)) : ""; }
+
+    /** استرجاع نسخة احتياطية ما يبدأ تجربة جديدة. */
+    @JavascriptInterface public void trialFrom(String t) {
+      try {
+        long x = Long.parseLong(t);
+        if (trial > 0 && x > 0 && x < lic().getLong("t0", Long.MAX_VALUE)) lic().edit().putLong("t0", x).commit();
+      } catch (NumberFormatException ignored) { }
+    }
+
+    @JavascriptInterface public String clip() {
+      final String[] o = {""};
+      CountDownLatch l = new CountDownLatch(1);
+      runOnUiThread(() -> {
+        try {
+          ClipData c = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+          if (c != null && c.getItemCount() > 0) o[0] = String.valueOf(c.getItemAt(0).coerceToText(Main.this));
+        } catch (Exception ignored) { }
+        l.countDown();
+      });
+      try { l.await(2, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+      return o[0];
+    }
+
     Uri write(String name, String data) throws IOException {
       if (!name.matches("[\\w.-]+\\.(json|csv)")) throw new IOException("name");
       ContentResolver r = getContentResolver();
       ContentValues v = new ContentValues();
       v.put(MediaStore.Downloads.DISPLAY_NAME, name);
       v.put(MediaStore.Downloads.MIME_TYPE, name.endsWith("csv") ? "text/csv" : "application/json");
-      v.put(MediaStore.Downloads.RELATIVE_PATH, DIR);
+      v.put(MediaStore.Downloads.RELATIVE_PATH, dir);
       Uri u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
       if (u == null) throw new IOException("insert");
       try (OutputStream o = r.openOutputStream(u)) { o.write(data.getBytes(StandardCharsets.UTF_8)); }
@@ -174,7 +292,7 @@ public class Main extends Activity {
     }
 
     @JavascriptInterface public void link() {
-      pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, "24-market-backup.json"), 3);
+      pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, shop + "-backup.json"), 3);
     }
 
     @JavascriptInterface public void open() { pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), 4); }
