@@ -76,7 +76,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 </style>
 <section class="tab" id="t-sell">
  <div class="top"><div class="wrap"><div class="row"><h1>البيع</h1></div><div class="find"><input id="s-q" placeholder="اسم المنتج أو رقمه" autocomplete="off" enterkeyhint="go" aria-label="بحث"><button class="scanb" data-a="scansell"><svg class="i"><use href="#scan"/></svg>سكان</button></div></div></div>
- <div class="wrap"><div id="s-list" class="tiles"></div></div>
+ <div class="wrap"><div class="chips" id="s-sec"></div><div id="s-list" class="tiles"></div></div>
  <button class="bar" id="s-bar" data-a="cart" hidden></button>
 </section>
 
@@ -86,7 +86,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
  <div class="top"><div class="wrap"><div class="row"><h1>المخزون</h1><button class="b" data-a="newp"><svg class="i"><use href="#plus"/></svg>منتج</button></div>
  <div class="val"><div><b class="num" id="k-cap">0</b>رأس مال البضاعة</div><div><b class="num" id="k-sale">0</b>قيمتها بالبيع</div><div><b class="num" id="k-gain">0</b>الربح المتوقع</div></div>
  <div class="find"><input id="k-q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off" aria-label="بحث بالمخزون"><button class="scanb" data-a="scanstock" aria-label="سكان"><svg class="i"><use href="#scan"/></svg></button></div></div></div>
- <div class="wrap"><div class="chips" id="k-f"></div><ul class="list" id="k-list"></ul></div>
+ <div class="wrap"><div class="chips" id="k-f"></div><div class="chips" id="k-sec"></div><ul class="list" id="k-list"></ul></div>
 </section>
 
 <style>.pl{display:grid;gap:12px}.ln{background:var(--pane);border-radius:16px;padding:12px;display:grid;gap:10px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -113,7 +113,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label input,label sel
  <div class="sec" id="r-dw"><h2>يوم بيوم</h2><p class="sm dim"><span class="sw" style="background:light-dark(#b9bae0,#5558a5)"></span>المبيعات <span class="sw" style="background:var(--btn);margin-inline-start:12px"></span>الصافي</p><svg id="r-days" role="img" aria-label="المبيعات وصافي الربح لكل يوم"></svg></div>
  <div class="two"><div class="sec"><div class="row"><h2>أكثر المنتجات ربحاً</h2></div><ul class="list" id="r-top"></ul></div>
  <div class="sec"><div class="row"><h2>المصاريف</h2><button class="b s" data-a="newx"><svg class="i"><use href="#plus"/></svg>مصروف</button></div><ul class="list" id="r-exp"></ul></div></div>
- <div class="sec"><div class="row"><h2>الفواتير</h2><button class="b s" data-a="csv" id="r-csv" hidden>تنزيل Excel (CSV)</button></div><ul class="list" id="r-inv"></ul></div></div>
+ <div class="sec"><div class="row"><h2>الفواتير</h2><button class="b s" data-a="csv" id="r-csv" hidden>تنزيل Excel (CSV)</button></div><div class="chips" id="r-pf"></div><ul class="list" id="r-inv"></ul></div></div>
 </section>
 
 <section class="tab" id="t-debt">
@@ -134,7 +134,11 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 .tot{background:var(--indigo);color:#fff;border-radius:18px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.tot .num{font-size:28px;font-weight:700}
 .php{width:108px;height:108px;flex:none;border-radius:18px;background:var(--pane);display:grid;place-items:center;overflow:hidden;color:var(--dim)}.php svg{width:34px;height:34px}.php img,#ph video{width:100%;height:100%;object-fit:cover;display:block}
 .th{width:50px;height:50px;flex:none;border-radius:12px;object-fit:cover;background:var(--pane);display:grid;place-items:center;color:var(--dim)}.tile img{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:10px;display:block;background:#fff}
-#ph .cam{aspect-ratio:1}.qr{background:#fff;border-radius:18px;padding:6px;width:min(100%,290px);margin:auto;aspect-ratio:1}.qr svg{display:block;width:100%}
+#ph .cam{aspect-ratio:1}.q.u{font-size:14px;white-space:nowrap}.gh{font-weight:700;padding:20px 0 6px;color:var(--mag)}
+.sg div{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px;max-height:190px;overflow:auto}.sg button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--pane);font-size:15px}.sg button.on{background:var(--indigo);color:#fff}
+.qk{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px}.qk button{min-height:54px;border-radius:14px;background:var(--pane);font-weight:600}
+#t-sell .tile .n.w{position:static;align-self:flex-start;display:inline-block;height:auto;padding:3px 11px}
+#s-sec{margin-bottom:12px}#k-sec{margin-top:8px}
 .chips{flex-wrap:nowrap}.cam{position:relative;background:#0b0c25;border-radius:18px;overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:22% 9%;border:3px solid #fff;border-radius:16px}.cam i::after{content:"";position:absolute;inset-inline:8px;top:50%;height:2px;background:#ff4fa3}
 #toast{position:fixed;inset:auto 0 calc(152px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;max-width:calc(100% - 32px);border:0;border-radius:16px;background:#17183f;color:#fff;padding:12px 18px;box-shadow:0 0 0 1px #5558a5,0 8px 24px #0006}#toast button{color:#6fdcf5;font-weight:700;min-height:32px;padding-inline-start:14px}
 </style>
@@ -150,9 +154,9 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 <dialog id="cf" aria-label="تأكيد"></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <input type="file" id="p-f" accept="image/*" hidden>
-<input type="file" id="w-f" accept="image/*" hidden>
 <input type="file" id="bk-f" accept=".json,application/json" hidden>
 <script src="store.js"></script>
 <script src="decode.js"></script>
+<script src="catalog.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -3,7 +3,7 @@
 set -euxo pipefail
 cd "$(dirname "$0")/.."; S=$ANDROID_HOME; BT=$(ls -d $S/build-tools/3[4-6].* | sort -V | tail -1); PL=$S/platforms/android-35/android.jar; [ -f $PL ] || PL=$(ls -d $S/platforms/android-3[4-6]/android.jar | tail -1)
 rm -rf out w; mkdir -p out w/assets/www w/cls w/gen
-cp index.html app.js decode.js store.js sign.jpg icon-192.png icon-512.png manifest.webmanifest w/assets/www/
+cp index.html app.js catalog.js decode.js store.js sign.jpg icon-192.png icon-512.png manifest.webmanifest w/assets/www/
 curl -fsSL https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js -o w/assets/www/zxing.js
 python3 - <<'P'
 import re,urllib.request as u
