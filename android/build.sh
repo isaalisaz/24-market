@@ -19,3 +19,6 @@ $BT/aapt2 link -o w/a.apk -I $PL --manifest android/AndroidManifest.xml -A w/ass
 javac -encoding UTF-8 -source 11 -target 11 -cp $PL -d w/cls android/java/io/github/isaalisaz/market24/Main.java
 $BT/d8 --release --min-api 29 --lib $PL --output w $(find w/cls -name '*.class')
 (cd w && zip -q a.apk classes.dex); $BT/zipalign -f -p 4 w/a.apk out/unsigned.apk
+# نسخة اختبار فقط
+$BT/aapt2 link --debug-mode -o w/d.apk -I $PL --manifest android/AndroidManifest.xml -A w/assets w/res.zip
+(cd w && zip -q d.apk classes.dex); $BT/zipalign -f -p 4 w/d.apk out/debug.apk

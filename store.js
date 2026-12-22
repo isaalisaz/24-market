@@ -11,7 +11,8 @@ const write=async(p,f)=>{await ready;const d=await open;let v,miss=false;
   await new Promise((ok,no)=>{const t=d.transaction('docs','readwrite'),s=t.objectStore('docs'),g=s.get(p);
     g.onsuccess=()=>{try{v=f(g.result)}catch(e){miss=e;t.abort();return}v===undefined?s.delete(p):s.put(v,p)};
     t.oncomplete=ok;t.onabort=t.onerror=()=>no(miss||{code:t.error?.name==='QuotaExceededError'?'quota_exceeded':'failed',message:String(t.error)})});
-  v===undefined?mem.delete(p):mem.set(p,v);fire();bc?.postMessage(1)};
+  v===undefined?mem.delete(p):mem.set(p,v);changed();fire();bc?.postMessage(1)};
+let changed=()=>{};
 const snap=p=>({id:p.split('/').pop(),exists:mem.has(p),data:()=>mem.get(p),metadata:{fromCache:false}});
 const listen=(q,next,err)=>{const f=()=>next(q());ready.then(()=>{subs.add(f);f()},err);return()=>subs.delete(f)};
 const doc=p=>({get:()=>ready.then(()=>snap(p)),set:d=>write(p,()=>d),delete:()=>write(p,()=>undefined),
@@ -28,6 +29,15 @@ window.Backup={
 const today=()=>{const n=new Date();return[n.getFullYear(),n.getMonth()+1,n.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 const auto=async()=>{await ready;if(!window.AndroidApp||!mem.size)return;try{if(localStorage.getItem('24auto')===today())return;if(AndroidApp.auto(`24-hours-auto-${today()}.json`,JSON.stringify({app:'24hours',v:1,docs:[...mem]})))localStorage.setItem('24auto',today())}catch(e){console.error(e)}};
 auto();setInterval(auto,6e5);
+// تطبيق أندرويد: نسخة تلقائية على ملف Google Drive بعد كل تغيير
+if(window.AndroidApp){const L=localStorage;let t,busy=false,sent=0,rev=0;
+  const push=()=>{clearTimeout(t);t=0;if(busy||L.getItem('24dirty')!=='1'||!AndroidApp.cloud()||!mem.has('settings/main'))return;busy=true;sent=rev;AndroidApp.push(JSON.stringify({app:'24hours',v:1,docs:[...mem]}))};
+  changed=()=>{rev++;L.setItem('24dirty','1');t||=setTimeout(push,45000)};
+  const tell=x=>dispatchEvent(new CustomEvent('cloud',{detail:x}));
+  window.Cloud={kind:()=>AndroidApp.cloud(),last:()=>+L.getItem('24cloud')||0,failed:()=>L.getItem('24fail')==='1',link:()=>AndroidApp.link(),open:()=>AndroidApp.open(),use:()=>{AndroidApp.useOpened();L.setItem('24dirty','0');L.setItem('24fail','0');L.setItem('24cloud',Date.now())},push,
+    linked(){L.setItem('24dirty','1');push();tell({t:'linked'})},cancelled(){tell({t:'cancel'})},opened(x){tell({t:'opened',x})},
+    done(ok){busy=false;L.setItem('24fail',ok?'0':'1');if(ok){L.setItem('24cloud',Date.now());if(rev===sent)L.setItem('24dirty','0');else t||=setTimeout(push,45000)}tell({t:'done',ok})}};
+  ready.then(push);setInterval(push,3e5);document.addEventListener('visibilitychange',()=>document.hidden&&push())}
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&!window.AndroidApp&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

@@ -6,7 +6,9 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -22,10 +24,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 /** يعرض ملفات التطبيق المضمّنة داخل WebView. لا يحمّل أي صفحة من الإنترنت. */
 public class Main extends Activity {
@@ -34,9 +41,12 @@ public class Main extends Activity {
   WebView web;
   PermissionRequest pending;
   ValueCallback<Uri[]> files;
+  Uri opened;
+  final ExecutorService io = Executors.newSingleThreadExecutor();
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
     web = new WebView(this);
     web.setBackgroundColor(0xff23266d);
     WebSettings s = web.getSettings();
@@ -107,6 +117,34 @@ public class Main extends Activity {
       files.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null);
       files = null;
     }
+    if (c != 3 && c != 4) return;
+    Uri u = res == RESULT_OK && d != null ? d.getData() : null;
+    if (u == null) { js("Cloud.cancelled()"); return; }
+    try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+    if (c == 3) { getPreferences(0).edit().putString("cloud", u.toString()).apply(); js("Cloud.linked()"); return; }
+    opened = u;
+    io.execute(() -> {
+      try (InputStream in = getContentResolver().openInputStream(u)) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[65536];
+        for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+        js("Cloud.opened(" + JSONObject.quote(o.toString("UTF-8")) + ")");
+      } catch (Exception e) { js("Cloud.opened(null)"); }
+    });
+  }
+
+  void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+
+  /** رابط ملف النسخة، فقط إذا بعده عنده صلاحية الكتابة. */
+  Uri cloudUri() {
+    String s = getPreferences(0).getString("cloud", null);
+    if (s != null) for (UriPermission p : getContentResolver().getPersistedUriPermissions())
+      if (p.isWritePermission() && p.getUri().toString().equals(s)) return p.getUri();
+    return null;
+  }
+
+  void pick(Intent i, int code) {
+    runOnUiThread(() -> { try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), code); } catch (Exception e) { js("Cloud.cancelled()"); } });
   }
 
   @Override public void onBackPressed() {
@@ -126,6 +164,36 @@ public class Main extends Activity {
       if (u == null) throw new IOException("insert");
       try (OutputStream o = r.openOutputStream(u)) { o.write(data.getBytes(StandardCharsets.UTF_8)); }
       return u;
+    }
+
+    @JavascriptInterface public String cloud() {
+      Uri u = cloudUri();
+      if (u == null) return "";
+      String a = String.valueOf(u.getAuthority());
+      return a.startsWith("com.google.android.apps.docs") ? "drive" : a.startsWith("com.android.") ? "local" : "other";
+    }
+
+    @JavascriptInterface public void link() {
+      pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, "24-market-backup.json"), 3);
+    }
+
+    @JavascriptInterface public void open() { pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), 4); }
+
+    @JavascriptInterface public void useOpened() {
+      if (opened != null) getPreferences(0).edit().putString("cloud", opened.toString()).commit();
+    }
+
+    @JavascriptInterface public void push(String data) {
+      io.execute(() -> {
+        boolean ok = false;
+        Uri u = cloudUri();
+        if (u != null) try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+          o.write(data.getBytes(StandardCharsets.UTF_8));
+          o.flush();
+          ok = true;
+        } catch (Exception ignored) { }
+        js("Cloud.done(" + ok + ")");
+      });
     }
 
     @JavascriptInterface public boolean save(String name, String data) {

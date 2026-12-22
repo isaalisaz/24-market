@@ -10,7 +10,7 @@ jobs:
       - run: bash android/build.sh > build.log 2>&1
       - if: always()
         run: |
-          mkdir -p p && cp build.log p/ && cp out/unsigned.apk p/ || true
+          mkdir -p p && cp build.log p/ && cp out/*.apk p/ || true
           cd p && git init -qb apk-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm out
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-out
   test:
