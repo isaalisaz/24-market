@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مفاتيح غلّة</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13143a);--pane:light-dark(#f3f3fa,#20225a);--line:light-dark(#d5d6ea,#3d4084);--ink:light-dark(#1d2060,#f4f4ff);--dim:light-dark(#585b86,#b9bbe2);--act:light-dark(#23266d,#ffc21a);--on:light-dark(#fff,#1d2060);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#0b6b8f,#6fd6ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Alexandria,"Noto Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+.w{max-width:760px;margin:auto;padding:0 18px}header{background:#ffc21a;color:#23266d;padding:26px 0 24px}h1{margin:0;font-size:32px;font-weight:700;line-height:1.2}header p{margin:6px 0 0;font-weight:500}
+h2{font-size:21px;font-weight:600;margin:34px 0 10px}form{display:grid;gap:16px;margin-top:24px}label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+input,textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:11px 14px;font-family:inherit;font-size:16px;line-height:1.5}textarea{resize:vertical}
+button{font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;min-height:50px;padding:0 20px;border:0;border-radius:14px;background:var(--act);color:var(--on);cursor:pointer}button.s{background:var(--pane);color:var(--ink)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button.on{background:#ffc21a;color:#23266d}.seg button{background:var(--pane);color:var(--ink)}
+.dev{font-weight:600;margin:0}.bad{color:var(--bad)}.ok{color:var(--ok)}.dim{color:var(--dim)}.sm{font-size:14px}
+#out{background:var(--pane);border-radius:18px;padding:18px;display:grid;gap:12px;margin-top:20px}code{direction:ltr;unicode-bidi:isolate;text-align:left;font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0 0 50px}li{border-bottom:1px solid var(--line);padding:14px 0;display:grid;gap:8px}li b{font-weight:600;font-size:17px}li .seg button{min-height:44px;padding:0 15px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="w"><h1>مفاتيح غلّة</h1><p>خاصة فيك. لا تشاركها مع أحد.</p></div></header>
+<main class="w">
+<p id="msg" class="dim" role="status" style="margin-top:20px">جاري التحميل…</p>
+<form id="set" hidden><label>كود الإعداد (مرة وحدة بس)<input id="sc" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label><div class="g"><button type="button" class="s" id="sp">لصق</button><button id="sg">افتح الأداة</button></div></form>
+<form id="f" hidden>
+<label>الصق رسالة الزبون أو رقم جهازه<textarea id="dev" rows="3" autocomplete="off" placeholder="ماركت يامن&#10;رقم الجهاز: yamen-ABCD-EFGH-JKLM"></textarea></label>
+<p class="dev sm" id="found"></p>
+<button type="button" class="s" id="pst">لصق رسالة الزبون</button>
+<div class="g"><label>اسم الزبون أو المحل<input id="who" autocomplete="off"></label><label>واتساب مع رمز الدولة<input id="tel" placeholder="+963..." inputmode="tel" dir="ltr" autocomplete="off"></label></div>
+<div class="seg" role="group" aria-label="نوع الكود"><button type="button" id="k0" class="on">تفعيل دائم (دفع)</button><button type="button" id="k1">تمديد التجربة</button></div>
+<label id="dl" hidden>كم يوم من الآن؟<input id="days" inputmode="numeric" value="7" dir="ltr"></label>
+<button id="go">طلّع الكود</button>
+</form>
+<div id="out" hidden><b id="ot"></b><code id="oc"></code><div class="g"><button type="button" id="wa">إرسال على واتساب</button><button type="button" id="cm" class="s">نسخ الرسالة</button></div><p class="sm dim" style="margin:0">ابعتها للزبون. يفتح التطبيق، يضغط لصق، ثم تفعيل. الكود يشتغل على جهازه بس.</p></div>
+<section id="ls" hidden><h2>الزبائن</h2><input id="q" placeholder="ابحث بالاسم أو رقم الجهاز" autocomplete="off" aria-label="بحث"><p class="sm dim">القائمة محفوظة على هذا الموبايل بس. نزّل نسخة كل فترة.</p><div class="g"><button type="button" class="s" id="ex">تنزيل نسخة</button><button type="button" class="s" id="im">استرجاع نسخة</button></div><input type="file" id="imf" hidden><ul id="list"></ul></section>
+</main>
+<script type="module">
+const $=i=>document.getElementById(i),B='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',RE=/([a-z0-9]+(?:-[a-z0-9]+)*?)-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})(?![A-Za-z0-9])/;
+let col,key,rows=[],perm=true,cur=null;
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'dim'};
+const b32=u=>{let o='',v=0,n=0;for(const x of u){v=v<<8|x;n+=8;while(n>=5){n-=5;o+=B[v>>n&31]}v&=(1<<n)-1}if(n)o+=B[v<<5-n&31];return o};
+const digits=s=>String(s).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+async function make(device,days){const u=days?Math.ceil((Date.now()+days*864e5)/6e4).toString(36).toUpperCase():'0';
+  const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(`GH1|${device}|${u}`));return`GH1-${u}-${b32(new Uint8Array(s))}`}
+const parse=t=>{const m=String(t).match(RE);return m&&`${m[1]}-${m[2]}-${m[3]}-${m[4]}`};
+const text=r=>`كود تفعيل ${r.who||'التطبيق'}:\n\n${r.code}\n\nافتح التطبيق، اضغط "تفعيل"، ثم "لصق"، ثم "تفعيل".`;
+const day=t=>new Intl.DateTimeFormat('ar-u-nu-latn',{day:'numeric',month:'short',year:'numeric'}).format(t);
+async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='انتسخ'}catch{b.textContent='انسخه بإيدك من فوق'}setTimeout(()=>b.textContent=o,1800)}
+function show(r){cur=r;$('out').hidden=false;$('ot').textContent=`${r.who||r.device}: ${r.days?`تمديد ${r.days} يوم`:'تفعيل دائم'}`;$('oc').textContent=r.code}
+const kind=p=>{perm=p;$('k0').classList.toggle('on',p);$('k1').classList.toggle('on',!p);$('dl').hidden=p};
+$('k0').onclick=()=>kind(true);$('k1').onclick=()=>kind(false);
+$('dev').oninput=()=>{const d=parse($('dev').value),t=$('dev').value.trim();$('found').textContent=d?'رقم الجهاز: '+d:t?'ما لقيت رقم جهاز بهذا النص. انسخ رسالة الزبون كاملة.':'';$('found').className='dev sm '+(d?'ok':'bad');
+  if(d&&!$('who').value){const l=t.split('\n')[0].trim();if(l&&!RE.test(l))$('who').value=l}};
+$('f').onsubmit=async e=>{e.preventDefault();const device=parse($('dev').value);if(!device){$('dev').focus();return say('الصق رقم الجهاز أول',true)}
+  const days=perm?0:+digits($('days').value);if(!perm&&!(days>0&&days<=365))return say('اكتب عدد أيام بين 1 و365',true);
+  $('go').disabled=true;try{const r={kind:'code',device,who:$('who').value.trim(),tel:$('tel').value.trim(),days,t:Date.now(),code:await make(device,days)};await col.doc('c-'+device).set(r);show(r);$('dev').value=$('who').value=$('tel').value='';$('found').textContent='';say('الكود جاهز، وانحفظ الزبون بالقائمة');$('out').scrollIntoView({block:'nearest'})}
+  catch(x){console.error(x);say('ما انحفظ الكود. جرّب مرة ثانية',true)}$('go').disabled=false};
+$('cm').onclick=e=>copy(text(cur),e.target);
+const APP=window.AndroidApp;$('wa').onclick=()=>{const p=digits(cur.tel).replace(/[^\d+]/g,'').replace(/^00/,'+');APP.share(text(cur),p.startsWith('+')?p.slice(1):'')};
+$('pst').onclick=()=>{$('dev').value=APP.clip()||'';$('who').value='';$('dev').dispatchEvent(new Event('input'))};$('sp').onclick=()=>{$('sc').value=APP.clip()||''};
+function draw(){const q=$('q').value.trim().toLowerCase(),l=rows.filter(r=>!q||(r.who+r.device+r.tel).toLowerCase().includes(q)).sort((a,b)=>b.t-a.t);$('list').replaceChildren(...l.map(r=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span'),d=document.createElement('div'),x=document.createElement('button'),y=document.createElement('button');
+  b.textContent=r.who||'بدون اسم';s.className='sm dim';s.textContent=`${r.days?`تمديد ${r.days} يوم`:'دائم'}، ${day(r.t)}${r.tel?'، '+r.tel:''}، ${r.device}`;d.className='seg';x.textContent='عرض الكود';x.onclick=()=>{show(r);$('out').scrollIntoView({block:'center'})};
+  y.textContent='حذف من القائمة';let sure=false;y.onclick=async()=>{if(!sure){sure=true;y.textContent='متأكد؟ الكود يظل شغال';return}try{await col.doc(r.id).delete()}catch{say('ما انحذف',true)}};d.append(x,y);li.append(b,s,d);return li}));
+  if(!l.length){const li=document.createElement('li');li.className='dim';li.textContent=rows.length?'ما لقينا هذا الزبون.':'أول كود تطلّعه راح يظهر هنا.';$('list').append(li)}}
+$('q').oninput=draw;
+// التخزين على الموبايل. المفتاح ينحفظ بشكل ما ينقرأ ولا ينتسخ (non-extractable)
+const open=new Promise((ok,no)=>{const r=indexedDB.open('keys',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rows',{keyPath:'id'});r.result.createObjectStore('k')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(s,m,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q?.result);t.onabort=t.onerror=()=>no(t.error)})};
+const load=async()=>{rows=await tx('rows','readonly',s=>s.getAll());draw()};
+col={doc:id=>({set:d=>tx('rows','readwrite',s=>s.put({...d,id})).then(load),delete:()=>tx('rows','readwrite',s=>s.delete(id)).then(load)})};
+const ready=()=>{$('set').hidden=true;$('f').hidden=$('ls').hidden=false;say('');load()};
+const un=b=>Uint8Array.from(atob(b),x=>x.charCodeAt(0));
+$('set').onsubmit=async e=>{e.preventDefault();$('sg').disabled=true;say('لحظة…');try{const k=await(await fetch('key.json')).json(),p=$('sc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),a=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(k.salt),iterations:k.n},m,{name:'AES-GCM',length:256},false,['decrypt']);
+  key=await crypto.subtle.importKey('pkcs8',await crypto.subtle.decrypt({name:'AES-GCM',iv:un(k.iv)},a,un(k.data)),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);await tx('k','readwrite',s=>s.put(key,'key'));$('sc').value='';ready()}
+  catch(x){console.error(x);say('كود الإعداد غلط. انسخه كامل من المحادثة',true)}$('sg').disabled=false};
+$('ex').onclick=()=>{const n=new Date(),d=[n.getFullYear(),n.getMonth()+1,n.getDate()].map(x=>String(x).padStart(2,'0')).join('-');if(!APP.save(`ghalla-customers-${d}.json`,JSON.stringify({app:'ghalla-keys',rows})))say('ما نزلت النسخة',true)};
+$('im').onclick=()=>$('imf').click();$('imf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='ghalla-keys')throw 0;const l=j.rows.filter(r=>r&&r.kind==='code'&&/^c-[\w-]+$/.test(r.id)&&typeof r.code==='string'&&typeof r.device==='string').map(r=>({kind:'code',id:r.id,device:r.device,code:r.code,who:String(r.who||''),tel:String(r.tel||''),days:+r.days||0,t:+r.t||0}));await tx('rows','readwrite',s=>{l.forEach(r=>s.put(r))});await load();say(`رجعت ${l.length} زبون للقائمة`)}catch{say('هذا الملف مو نسخة من القائمة',true)}};
+tx('k','readonly',s=>s.get('key')).then(k=>{if(k){key=k;ready()}else{$('set').hidden=false;say('أول مرة: الصق كود الإعداد اللي وصلك.')}}).catch(e=>{console.error(e);say('التخزين مو شغال على هذا الموبايل',true)});
+window.appBack=()=>false;
+</script>
+</body></html>

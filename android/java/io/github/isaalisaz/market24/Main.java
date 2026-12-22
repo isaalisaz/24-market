@@ -2,6 +2,9 @@ package io.github.isaalisaz.market24;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.os.SystemClock;
+import android.view.View;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -109,7 +112,22 @@ public class Main extends Activity {
       }
     });
     setContentView(web);
-    web.loadUrl(HOME);
+    if ("1".equals(getString(id("lock", "string")))) unlock(); else web.loadUrl(HOME);
+  }
+
+  /** قفل بصمة أو رمز الموبايل، لأداة المفاتيح فقط. */
+  boolean asking; long hidden;
+  void unlock() {
+    KeyguardManager k = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+    Intent i = k.createConfirmDeviceCredentialIntent(getString(id("app", "string")), "افتح بالبصمة أو رمز الموبايل");
+    if (i == null) { open9(); return; }
+    asking = true; web.setVisibility(View.INVISIBLE); startActivityForResult(i, 9);
+  }
+  void open9() { web.setVisibility(View.VISIBLE); if (web.getUrl() == null) web.loadUrl(HOME); }
+  @Override protected void onStop() { super.onStop(); if (!asking) hidden = SystemClock.elapsedRealtime(); }
+  @Override protected void onStart() {
+    super.onStart();
+    if (hidden > 0 && !asking && SystemClock.elapsedRealtime() - hidden > 60000 && "1".equals(getString(id("lock", "string")))) unlock();
   }
 
   int id(String name, String type) { return getResources().getIdentifier(name, type, getPackageName()); }
@@ -191,6 +209,7 @@ public class Main extends Activity {
       files.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null);
       files = null;
     }
+    if (c == 9) { asking = false; hidden = 0; if (res == RESULT_OK) open9(); else finish(); return; }
     if (c != 3 && c != 4) return;
     Uri u = res == RESULT_OK && d != null ? d.getData() : null;
     if (u == null) { js("Cloud.cancelled()"); return; }

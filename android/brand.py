@@ -19,7 +19,7 @@ import os
 os.remove(W+'sign.jpg');shutil.copy(src+'/sign.png',W+'sign.png')
 for n in('icon-192.png','icon-512.png'):shutil.copy(src+'/icon.png',W+n)
 shutil.copy(src+'/icon.png',out+'/res/mipmap-xxxhdpi/icon.png')
-open(out+'/res/values/base.xml','w').write(f"<resources><string name=\"app\">{esc(c['name'])}</string><string name=\"shop\">{c['id']}</string><string name=\"trial_minutes\">{int(c['trialMinutes'])}</string><color name=\"bg\">{o['main']}</color></resources>")
+open(out+'/res/values/base.xml','w').write(f"<resources><string name=\"app\">{esc(c['name'])}</string><string name=\"shop\">{c['id']}</string><string name=\"lock\">0</string><string name=\"trial_minutes\">{int(c['trialMinutes'])}</string><color name=\"bg\">{o['main']}</color></resources>")
 for v in('values','values-night'):
     p=f'{out}/res/{v}/app.xml';x=open(p).read();open(p,'w').write(x.replace('#23266d',o['main']))
 p=out+'/AndroidManifest.xml';x=open(p).read();x=x.replace('package="io.github.isaalisaz.market24"',f"package=\"{c['package']}\"");x=re.sub('versionCode="\\d+"',f"versionCode=\"{int(c['versionCode'])}\"",x);x=re.sub('versionName="[^"]+"',f"versionName=\"{c['versionName']}\"",x);open(p,'w').write(x)

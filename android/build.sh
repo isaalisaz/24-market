@@ -26,3 +26,14 @@ for id in ${SHOPS:-24-market $(ls shops)}; do
     cp w/classes.dex w/s/; (cd w/s && zip -q $n.apk classes.dex); $BT/zipalign -f -p 4 w/s/$n.apk out/$n.apk
   done
 done
+
+# أداة المفاتيح (بدون المفتاح: ينضاف مشفّر وقت التوقيع، ولا ينرفع هنا أبداً)
+rm -rf w/s; mkdir -p w/s/assets/www; cp w/assets/www/font* tools/keys/index.html w/s/assets/www/; cp -r android/res w/s/res; cp tools/keys/icon.png w/s/res/mipmap-xxxhdpi/icon.png
+echo '<resources><string name="app">مفاتيح غلّة</string><string name="shop">ghalla-keys</string><string name="lock">1</string><string name="trial_minutes">0</string><color name="bg">#ffc21a</color></resources>' > w/s/res/values/base.xml
+sed -i 's/#23266d/#ffc21a/; s/windowLightStatusBar">false/windowLightStatusBar">true/' w/s/res/values*/app.xml
+sed 's/package="[^"]*"/package="app.ghalla.keys"/; s/versionCode="[0-9]*"/versionCode="1"/; s/versionName="[^"]*"/versionName="1.0"/; s/allowBackup="true"/allowBackup="false"/; /CAMERA/d' android/AndroidManifest.xml > w/s/AndroidManifest.xml
+$BT/aapt2 compile --dir w/s/res -o w/s/res.zip
+for d in "" --debug-mode; do n=keys${d:+-debug}
+  $BT/aapt2 link $d -o w/s/$n.apk -I $PL --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
+  cp w/classes.dex w/s/; (cd w/s && zip -q $n.apk classes.dex); $BT/zipalign -f -p 4 w/s/$n.apk out/$n.apk
+done
