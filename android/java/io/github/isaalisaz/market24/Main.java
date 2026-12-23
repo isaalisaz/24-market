@@ -21,6 +21,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -59,7 +61,7 @@ public class Main extends Activity {
   static final String PUB = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUriELY5nsEYl6TYHpcWDkvWqD+IRv+FofGUMSoRKevSfDV3wDmp9N1iVKPqengT/Xr6nXzumYDo/lhIrrtdOoA==";
   String shop, dir;
   long trial;
-  WebView web;
+  WebView web, printer;
   PermissionRequest pending;
   ValueCallback<Uri[]> files;
   Uri opened;
@@ -339,6 +341,27 @@ public class Main extends Activity {
           ? new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(text)))
           : Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "إرسال");
       runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) { } });
+    }
+
+    /** يفتح رابط بالمتصفح أو بواتساب. */
+    @JavascriptInterface public void web(String url) {
+      if (!url.startsWith("https://")) return;
+      runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { } });
+    }
+
+    /** طباعة الفاتورة، أو حفظها PDF، من شاشة الطباعة بأندرويد. */
+    @JavascriptInterface public void print(String html) {
+      runOnUiThread(() -> {
+        printer = new WebView(Main.this);
+        printer.setWebViewClient(new WebViewClient() {
+          @Override public void onPageFinished(WebView v, String u) {
+            try {
+              ((PrintManager) getSystemService(PRINT_SERVICE)).print("فاتورة", v.createPrintDocumentAdapter("فاتورة"), new PrintAttributes.Builder().build());
+            } catch (Exception ignored) { }
+          }
+        });
+        printer.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+      });
     }
 
     @JavascriptInterface public boolean save(String name, String data) {

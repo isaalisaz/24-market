@@ -36,7 +36,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
-<symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-4 3.4-6 7-6s6.400 2 7 6"/></symbol><symbol id="bill" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol><symbol id="scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/></symbol><symbol id="back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="lockd" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol><symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
 </defs></svg>
 
 <style>
@@ -56,11 +56,11 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background
  <div class="hero"><div class="wrap in">
   <img class="sign" src="sign.jpg" alt="تونتي فور اورز ماركت، Twenty Four Hours">
   <div class="dialw"><div class="dial"><svg id="dial" viewBox="0 0 320 320" role="img" aria-label="مبيعات اليوم على مدار 24 ساعة"></svg><div class="c"><span class="sm">مبيعات اليوم</span><strong class="num" id="h-rev">0</strong><span class="sm" id="h-date"></span></div></div></div>
-  <div class="trio"><div><b class="num" id="h-net">0</b>صافي الربح</div><div><b class="num" id="h-cnt">0</b>فاتورة</div><div><b class="num" id="h-exp">0</b>مصاريف وتالف</div></div>
+  <div class="trio"><div><b class="num" id="h-net">0</b>صافي الربح</div><div><b class="num" id="h-cnt">0</b>فاتورة</div><div><b class="num" id="h-exp">0</b>مصاريف وخسائر</div></div>
   <div class="acts"><button class="b" data-a="go" data-v="sell"><svg class="i"><use href="#cart"/></svg>بيع جديد</button><button class="b s" data-a="newp"><svg class="i"><use href="#plus"/></svg>إضافة منتج</button><button class="b t" data-a="go" data-v="debt">دفتر الديون<span class="sm num" id="h-debt">0</span></button><button class="b t" data-a="till">جرد الصندوق<span class="sm">كم لازم يكون فيه</span></button></div>
  </div></div>
- <div class="wrap"><div id="h-lic"></div><div id="h-setup"></div>
- <div class="two"><div class="sec"><div class="row"><h2>لازم تتعبّى</h2><button class="gear" style="color:inherit" data-a="settings" aria-label="الإعدادات"><svg class="i"><use href="#gear"/></svg></button></div><div id="h-low"></div></div>
+ <div class="wrap"><div id="h-lic"></div><div id="h-setup"></div><div id="h-fx"></div>
+ <div class="two"><div class="sec"><div id="h-ex"></div><div class="row"><h2 class="grow">لازم تتعبّى</h2><button class="b s" id="h-lock" data-a="lockn" hidden>قفل</button><button class="gear" style="color:inherit" data-a="settings" aria-label="الإعدادات"><svg class="i"><use href="#gear"/></svg></button></div><div id="h-low"></div></div>
  <div class="sec"><div class="row" style="min-height:44px"><h2>آخر الفواتير</h2></div><div id="h-last"></div></div></div></div>
 </section>
 
@@ -77,17 +77,17 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background
 </style>
 <section class="tab" id="t-sell">
  <div class="top"><div class="wrap"><div class="row"><h1>البيع</h1></div><div class="find"><input id="s-q" placeholder="اسم المنتج أو رقمه" autocomplete="off" enterkeyhint="go" aria-label="بحث"><button class="scanb" data-a="scansell"><svg class="i"><use href="#scan"/></svg>سكان</button></div></div></div>
- <div class="wrap"><div class="chips" id="s-sec"></div><div id="s-list" class="tiles"></div></div>
+ <div class="wrap"><div class="chips hold" id="s-hold" hidden></div><div class="chips" id="s-sec"></div><div id="s-list" class="tiles"></div></div>
  <button class="bar" id="s-bar" data-a="cart" hidden></button>
 </section>
 
 <style>.val{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:14px;color:#cfd1f5}.val b{display:block;text-align:right;color:#fff;font-size:17px;font-weight:600}
 .q{flex:none;min-width:52px;height:44px;border-radius:12px;background:var(--pane);display:grid;place-items:center;font-weight:700;padding:0 8px}.q.lo{background:light-dark(#ffe1ef,#5a1d45);color:var(--mag)}.q.no{background:var(--btn);color:#fff}</style>
 <section class="tab" id="t-stock">
- <div class="top"><div class="wrap"><div class="row"><h1>المخزون</h1><button class="b" data-a="newp"><svg class="i"><use href="#plus"/></svg>منتج</button></div>
+ <div class="top"><div class="wrap"><div class="row"><h1 class="grow">المخزون</h1><button class="b t2" data-a="tools">أدوات</button><button class="b" data-a="newp"><svg class="i"><use href="#plus"/></svg>منتج</button></div>
  <div class="val"><div><b class="num" id="k-cap">0</b>رأس مال البضاعة</div><div><b class="num" id="k-sale">0</b>قيمتها بالبيع</div><div><b class="num" id="k-gain">0</b>الربح المتوقع</div></div>
  <div class="find"><input id="k-q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off" aria-label="بحث بالمخزون"><button class="scanb" data-a="scanstock" aria-label="سكان"><svg class="i"><use href="#scan"/></svg></button></div></div></div>
- <div class="wrap"><div class="chips" id="k-f"></div><div class="chips" id="k-sec"></div><ul class="list" id="k-list"></ul></div>
+ <div class="wrap"><div class="chips" id="k-f"></div><div class="chips" id="k-sec"></div><p class="dim sm" id="k-note" style="margin-top:10px" hidden>بضاعة موجودة عندك وما انباع منها شي من شهر. ممكن تعمل عليها عرض.</p><ul class="list" id="k-list"></ul></div>
 </section>
 
 <style>.pl{display:grid;gap:12px}.ln{background:var(--pane);border-radius:16px;padding:12px;display:grid;gap:10px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -106,22 +106,30 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label input,label sel
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px}
 </style>
 <section class="tab" id="t-rep">
- <div class="top"><div class="wrap"><div class="row"><h1>الأرباح والخسائر</h1><button class="gear" data-a="settings" aria-label="الإعدادات"><svg class="i"><use href="#gear"/></svg></button></div>
- <p class="sm" style="margin-top:8px" id="r-lab">صافي الربح</p><p class="big num" id="r-net" style="text-align:right">0</p><p class="sm" id="r-sub"></p></div></div>
+ <div class="top"><div class="wrap"><div class="row"><button class="gear" id="r-back" data-a="acc" data-v="" aria-label="رجوع للحسابات" hidden><svg class="i"><use href="#back"/></svg></button><h1 class="grow" id="r-h">الحسابات</h1><button class="gear" data-a="settings" aria-label="الإعدادات"><svg class="i"><use href="#gear"/></svg></button></div>
+ <p class="sm" style="margin-top:8px" id="r-lab"></p><p class="big num" id="r-net" style="text-align:right">0</p><p class="sm" id="r-sub"></p></div></div>
  <div class="wrap"><div class="chips" id="r-per"></div><div class="g2" id="r-cus" hidden style="margin-top:10px"><label>من<input type="date" id="r-from"></label><label>إلى<input type="date" id="r-to"></label></div>
- <div class="pnl" id="r-pnl"></div><p class="dim sm" id="r-buy" style="margin-top:14px"></p>
- <div class="sec"><h2>كيف اندفعت</h2><div class="g2" id="r-pay" style="margin-top:8px"></div></div>
+ <div id="r-hub" class="ac"></div>
+ <div id="r-list" style="margin-top:14px"></div>
+ <div id="r-p1"><div class="pnl" id="r-pnl"></div><p class="dim sm" id="r-buy" style="margin-top:14px"></p>
  <div class="sec" id="r-dw"><h2>يوم بيوم</h2><p class="sm dim"><span class="sw" style="background:light-dark(#b9bae0,#5558a5)"></span>المبيعات <span class="sw" style="background:var(--btn);margin-inline-start:12px"></span>الصافي</p><svg id="r-days" role="img" aria-label="المبيعات وصافي الربح لكل يوم"></svg></div>
- <div class="two"><div class="sec"><div class="row"><h2>أكثر المنتجات ربحاً</h2></div><ul class="list" id="r-top"></ul></div>
- <div class="sec"><div class="row"><h2>المصاريف</h2><button class="b s" data-a="newx"><svg class="i"><use href="#plus"/></svg>مصروف</button></div><ul class="list" id="r-exp"></ul></div></div>
- <div class="sec"><div class="row"><h2>الفواتير</h2><button class="b s" data-a="csv" id="r-csv" hidden>تنزيل Excel (CSV)</button></div><div class="chips" id="r-pf"></div><ul class="list" id="r-inv"></ul></div></div>
+ <div class="sec"><h2>أكثر المنتجات ربحاً</h2><ul class="list" id="r-top"></ul></div></div>
+ <div id="r-p2"><div class="g2" id="r-pay" style="margin-top:14px"></div>
+ <div class="sec"><div class="row"><h2>الفواتير</h2></div><div class="chips" id="r-pf"></div><ul class="list" id="r-inv"></ul></div></div>
+ <div class="sec"><button class="b s w" data-a="csv" id="r-csv" hidden>تنزيل حسابات الفترة (Excel)</button></div></div>
 </section>
 
 <section class="tab" id="t-debt">
- <div class="top"><div class="wrap"><div class="row"><h1>دفتر الديون</h1><button class="b" data-a="newc"><svg class="i"><use href="#plus"/></svg>زبون</button></div>
- <p class="sm" style="margin-top:8px">مجموع الديون لك</p><p class="big num" id="d-tot" style="text-align:right">0</p><p class="sm" id="d-sub"></p>
+ <div class="top"><div class="wrap"><div class="row"><h1>الديون إلك</h1><button class="b" data-a="newc"><svg class="i"><use href="#plus"/></svg>زبون</button></div>
+ <p class="sm" style="margin-top:8px">حساب المدينين: زبائن عليهم دين</p><p class="big num" id="d-tot" style="text-align:right">0</p><p class="sm" id="d-sub"></p>
  <div class="find"><input id="d-q" placeholder="ابحث بالاسم أو الرقم" autocomplete="off" aria-label="بحث زبون"></div></div></div>
  <div class="wrap"><ul class="list" id="d-list"></ul></div>
+</section>
+<section class="tab" id="t-sup">
+ <div class="top"><div class="wrap"><div class="row"><h1>الديون عليك</h1><button class="b" data-a="newv"><svg class="i"><use href="#plus"/></svg>مورّد</button></div>
+ <p class="sm" style="margin-top:8px">حساب الدائنين: موردين إلهم عليك</p><p class="big num" id="v-tot" style="text-align:right">0</p><p class="sm" id="v-sub"></p>
+ <div class="find"><input id="v-q" placeholder="ابحث باسم المورّد" autocomplete="off" aria-label="بحث مورّد"></div></div></div>
+ <div class="wrap"><ul class="list" id="v-list"></ul></div>
 </section>
 </main>
 
@@ -139,7 +147,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 .sg div{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px;max-height:190px;overflow:auto}.sg button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--pane);font-size:15px}.sg button.on{background:var(--indigo);color:#fff}
 .qk{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px}.qk button{min-height:54px;border-radius:14px;background:var(--pane);font-weight:600}
 #t-sell .tile .n.w{position:static;align-self:flex-start;display:inline-block;height:auto;padding:3px 11px}
-#s-sec{margin-bottom:12px}#k-sec{margin-top:8px}
+.nx .b{padding:0 8px;white-space:nowrap;font-size:15px;gap:6px}.hold{margin-bottom:8px}.hold button{background:light-dark(#ffe1ef,#5a1d45);color:var(--mag);font-weight:600}.t2{background:#ffffff1f}.ac .it{min-height:62px}.ac .ai{width:44px;height:44px;border-radius:12px;background:var(--pane);display:grid;place-items:center;flex:none;color:var(--mag)}.ac h2{padding:22px 0 4px}#s-sec{margin-bottom:12px}#k-sec{margin-top:8px}
 .chips{flex-wrap:nowrap}.cam{position:relative;background:#0b0c25;border-radius:18px;overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:22% 9%;border:3px solid #fff;border-radius:16px}.cam i::after{content:"";position:absolute;inset-inline:8px;top:50%;height:2px;background:var(--d1)}
 #toast{position:fixed;inset:auto 0 calc(152px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;max-width:calc(100% - 32px);border:0;border-radius:16px;background:#17183f;color:#fff;padding:12px 18px;box-shadow:0 0 0 1px #5558a5,0 8px 24px #0006}#toast button{color:#6fdcf5;font-weight:700;min-height:32px;padding-inline-start:14px}
 </style>
@@ -155,6 +163,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-w
 <dialog id="cf" aria-label="تأكيد"></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <input type="file" id="p-f" accept="image/*" hidden>
+<input type="file" id="im-f" accept=".csv,text/csv" hidden>
 <input type="file" id="bk-f" accept=".json,application/json" hidden>
 <script src="shop.js"></script>
 <script src="store.js"></script>
