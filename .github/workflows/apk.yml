@@ -1,27 +1,26 @@
+# مصنع التطبيقات: كل تعديل ينحفظ على فرع android يبني كل المحلات ويوقّعها، والملفات تنزل بصفحة Releases.
 name: apk
-on: {push: {branches: [android, apk-signed]}}
+on:
+  push: {branches: [android]}
+  workflow_dispatch:
 permissions: {contents: write}
 jobs:
   build:
-    if: github.ref_name == 'android'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash android/build.sh > build.log 2>&1
-      - if: always()
+      - name: فحص الكود
         run: |
-          mkdir -p p && cp build.log p/ && cp out/*.apk p/ || true
-          cd p && git init -qb apk-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm out
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-out
-  test:
-    if: github.ref_name == 'apk-signed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash test.sh > test.log 2>&1
-      - if: always()
+          for f in app.js store.js decode.js catalog.js; do node --check $f; done
+          for f in shops/*/shop.json; do python3 -m json.tool "$f" > /dev/null || { echo "في غلط بملف $f"; exit 1; }; done
+      - name: بناء التطبيقات
+        run: bash android/build.sh
+      - name: توقيع التطبيقات
+        env: {MARKET_PEM: "${{ secrets.MARKET_PEM }}", GHALLA_PEM: "${{ secrets.GHALLA_PEM }}"}
+        run: bash android/sign.sh
+      - name: تنزيلها بصفحة Releases
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          mkdir -p p && cp test.log shot*.png p/ || true
-          cd p && git init -qb apk-test && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm out
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-test
+          ls signed/*.apk >/dev/null 2>&1 || { echo "ما في ملفات موقّعة. ضيف المفاتيح أول."; exit 0; }
+          gh release view apk >/dev/null 2>&1 || gh release create apk --target android --title "التطبيقات الجاهزة" --notes "آخر نسخة من كل محل"
+          gh release upload apk signed/*.apk --clobber

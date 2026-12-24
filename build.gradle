@@ -1,0 +1,23 @@
+// للتجربة والتعلّم على Android Studio. ملفات الزباين تنبني من GitHub مو من هون.
+plugins { id 'com.android.application' version '8.7.3' }
+
+def web = tasks.register('webFiles', Copy) {
+  from(projectDir) { include 'shop.js', 'index.html', 'app.js', 'catalog.js', 'decode.js', 'store.js', 'sign.jpg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest' }
+  from('vendor')
+  into layout.buildDirectory.dir('web/www')
+}
+
+android {
+  namespace 'io.github.isaalisaz.market24'
+  compileSdk 35
+  defaultConfig { applicationId 'io.github.isaalisaz.market24.dev'; minSdk 29; targetSdk 34; versionCode 1; versionName 'dev' }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+  lint { abortOnError false }
+  sourceSets.main {
+    manifest.srcFile 'android/AndroidManifest.xml'
+    java.srcDirs = ['android/java']
+    res.srcDirs = ['android/res']
+    assets.srcDirs = [layout.buildDirectory.dir('web').get().asFile]
+  }
+}
+preBuild.dependsOn web

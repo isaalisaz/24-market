@@ -1,4 +1,13 @@
-24-hours-backup-*.json
-*.csv
 out/
 w/
+signed/
+build/
+.gradle/
+.idea/
+local.properties
+24-hours-backup-*.json
+*.csv
+*.pem
+*.p12
+*.jks
+*.apk
