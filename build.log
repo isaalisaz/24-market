@@ -1,0 +1,96 @@
+++ dirname android/build.sh
++ cd android/..
++ S=/usr/local/lib/android/sdk
+++ sort -V
+++ tail -1
+++ ls -d /usr/local/lib/android/sdk/build-tools/34.0.0 /usr/local/lib/android/sdk/build-tools/35.0.0 /usr/local/lib/android/sdk/build-tools/35.0.1 /usr/local/lib/android/sdk/build-tools/36.0.0 /usr/local/lib/android/sdk/build-tools/36.1.0
++ BT=/usr/local/lib/android/sdk/build-tools/36.1.0
++ PL=/usr/local/lib/android/sdk/platforms/android-35/android.jar
++ '[' -f /usr/local/lib/android/sdk/platforms/android-35/android.jar ']'
++ rm -rf out w
++ mkdir -p out w/assets/www w/cls w/gen
++ cp shop.js index.html app.js catalog.js decode.js store.js sign.jpg icon-192.png icon-512.png manifest.webmanifest w/assets/www/
++ cp vendor/font.css vendor/font0.woff2 vendor/font1.woff2 vendor/font2.woff2 vendor/font3.woff2 vendor/zxing.js w/assets/www/
++ javac -encoding UTF-8 -source 11 -target 11 -cp /usr/local/lib/android/sdk/platforms/android-35/android.jar -d w/cls android/java/io/github/isaalisaz/market24/Main.java
+warning: [options] location of system modules is not set in conjunction with -source 11
+  not setting the location of system modules may lead to class files that cannot run on JDK 11
+    --release 11 is recommended instead of -source 11 -target 11 because it sets the location of system modules automatically
+Note: android/java/io/github/isaalisaz/market24/Main.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+++ find w/cls -name '*.class'
++ /usr/local/lib/android/sdk/build-tools/36.1.0/d8 --release --min-api 29 --lib /usr/local/lib/android/sdk/platforms/android-35/android.jar --output w 'w/cls/io/github/isaalisaz/market24/Main$Bridge.class' 'w/cls/io/github/isaalisaz/market24/Main$2.class' 'w/cls/io/github/isaalisaz/market24/Main$1.class' 'w/cls/io/github/isaalisaz/market24/Main$Bridge$1.class' w/cls/io/github/isaalisaz/market24/Main.class
+++ ls shops
++ for id in ${SHOPS:-24-market $(ls shops)}
++ '[' -d shops/24-market ']'
++ rm -rf w/s
++ mkdir w/s
++ cp -r w/assets w/s/assets
++ cp -r android/res w/s/res
++ cp android/AndroidManifest.xml w/s/
++ '[' -d shops/24-market ']'
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 compile --dir w/s/res -o w/s/res.zip
++ for d in "" --debug-mode
++ n=24-market
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link -o w/s/24-market.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q 24-market.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/24-market.apk out/24-market.apk
++ for d in "" --debug-mode
++ n=24-market-debug
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link --debug-mode -o w/s/24-market-debug.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q 24-market-debug.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/24-market-debug.apk out/24-market-debug.apk
++ for id in ${SHOPS:-24-market $(ls shops)}
++ '[' -d shops/yamen ']'
++ '[' -f shops/yamen/shop.json ']'
++ '[' -f shops/yamen/sign.png ']'
++ '[' -f shops/yamen/icon.png ']'
++ rm -rf w/s
++ mkdir w/s
++ cp -r w/assets w/s/assets
++ cp -r android/res w/s/res
++ cp android/AndroidManifest.xml w/s/
++ '[' -d shops/yamen ']'
++ python3 android/brand.py shops/yamen w/s
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 compile --dir w/s/res -o w/s/res.zip
++ for d in "" --debug-mode
++ n=yamen
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link -o w/s/yamen.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q yamen.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/yamen.apk out/yamen.apk
++ for d in "" --debug-mode
++ n=yamen-debug
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link --debug-mode -o w/s/yamen-debug.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q yamen-debug.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/yamen-debug.apk out/yamen-debug.apk
++ rm -rf w/s
++ mkdir -p w/s/assets/www
++ cp w/assets/www/font.css w/assets/www/font0.woff2 w/assets/www/font1.woff2 w/assets/www/font2.woff2 w/assets/www/font3.woff2 tools/keys/index.html w/s/assets/www/
++ cp -r android/res w/s/res
++ cp tools/keys/icon.png w/s/res/mipmap-xxxhdpi/icon.png
++ echo '<resources><string name="app">مفاتيح غلّة</string><string name="shop">ghalla-keys</string><string name="lock">1</string><string name="trial_minutes">0</string><color name="bg">#ffc21a</color></resources>'
++ sed -i 's/#23266d/#ffc21a/; s/windowLightStatusBar">false/windowLightStatusBar">true/' w/s/res/values-night/app.xml w/s/res/values/app.xml
++ sed 's/package="[^"]*"/package="app.ghalla.keys"/; s/versionCode="[0-9]*"/versionCode="1"/; s/versionName="[^"]*"/versionName="1.0"/; s/allowBackup="true"/allowBackup="false"/; /CAMERA/d' android/AndroidManifest.xml
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 compile --dir w/s/res -o w/s/res.zip
++ for d in "" --debug-mode
++ n=keys
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link -o w/s/keys.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q keys.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/keys.apk out/keys.apk
++ for d in "" --debug-mode
++ n=keys-debug
++ /usr/local/lib/android/sdk/build-tools/36.1.0/aapt2 link --debug-mode -o w/s/keys-debug.apk -I /usr/local/lib/android/sdk/platforms/android-35/android.jar --manifest w/s/AndroidManifest.xml -A w/s/assets w/s/res.zip
++ cp w/classes.dex w/s/
++ cd w/s
++ zip -q keys-debug.apk classes.dex
++ /usr/local/lib/android/sdk/build-tools/36.1.0/zipalign -f -p 4 w/s/keys-debug.apk out/keys-debug.apk
