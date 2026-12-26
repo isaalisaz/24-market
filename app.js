@@ -347,14 +347,18 @@ function buyRes(){const q=$('b-q').value.trim();$('b-res').innerHTML=q?prods().f
 
 // ---------- السكان ----------
 let sc=null,stream=null,noCam=false,loop=0;
-async function scan(cb,cont,title){sc={cb,cont,last:'',at:0};$('c-t').textContent=title||'سكان الباركود';$('c-n').value='';$('c-live').hidden=true;$('c-ph').hidden=false;$('c-msg').textContent='قرّب الكاميرا حتى يملأ الباركود أغلب الصورة.';$('scn').showModal();Barcode.warm();
+async function scan(cb,cont,title){sc={cb,cont,last:'',at:0};$('c-t').textContent=title||'سكان الباركود';$('c-n').value='';$('c-live').hidden=$('c-tl').hidden=true;$('c-ph').hidden=false;$('c-msg').textContent='قرّب الكاميرا حتى يملأ الباركود أغلب الصورة.';$('scn').showModal();Barcode.warm();
   if(noCam||!navigator.mediaDevices?.getUserMedia){noCam=true;$('c-f').click();return}
   const me=++loop;try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(me!==loop||!$('scn').open){st.getTracks().forEach(t=>t.stop());return}
-    stream=st;const v=$('c-v');v.srcObject=st;$('c-live').hidden=false;await v.play().catch(()=>{});$('c-msg').textContent=cont?'وجّه الكاميرا على الباركود. تقدر تمرر عدة منتجات ورا بعض.':'وجّه الكاميرا على الباركود.';
+    stream=st;const v=$('c-v');v.srcObject=st;$('c-live').hidden=false;await v.play().catch(()=>{});$('c-msg').textContent=cont?'وجّه الكاميرا على الباركود. تقدر تمرر عدة منتجات ورا بعض.':'وجّه الكاميرا على الباركود، حتى لو مايل أو مقلوب.';camTools(st.getVideoTracks()[0]);sc.at0=Date.now();
     try{await st.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
-    while(me===loop&&$('scn').open){if(v.videoWidth){const c=await Barcode.frame(v);if(c&&me===loop)hit(c)}await wait(90)}}
+    while(me===loop&&$('scn').open){if(v.videoWidth){const c=await Barcode.frame(v);if(c&&me===loop){sc.at0=Date.now();hit(c)}else if(me===loop&&sc.at0&&Date.now()-sc.at0>6000){sc.at0=0;$('c-msg').textContent='ما انقرأ؟ خلي مسافة شبر، وميّل المنتج شوي إذا عم يلمع، أو اكتب الرقم المطبوع تحته.'}}await wait(60)}}
   catch(e){if(me!==loop)return;noCam=true;$('c-msg').textContent='الكاميرا المباشرة غير متاحة هنا. اضغط الزر وصوّر الباركود، ونقرأه من الصورة.'}}
-function stop(){loop++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('c-v').srcObject=null}
+// الفلاش والتقريب، يظهروا بس إذا كاميرا الموبايل بتدعمهم
+let cam=null;function camTools(t){let c={};try{c=t.getCapabilities?.()||{}}catch{}const z=c.zoom?.max>=1.5?Math.min(2,c.zoom.max):0;cam={t,z};
+  for(const [id,ok] of [['c-fl',c.torch],['c-zm',z]]){$(id).hidden=!ok;$(id).setAttribute('aria-pressed',false);$(id).classList.add('s')}$('c-tl').hidden=!c.torch&&!z}
+async function camSet(id,f){if(!cam)return;const on=$(id).getAttribute('aria-pressed')!=='true';try{await cam.t.applyConstraints({advanced:[f(on)]});$(id).setAttribute('aria-pressed',on);$(id).classList.toggle('s',!on)}catch{toast('ما اشتغل على هذا الموبايل')}}
+function stop(){loop++;cam=null;stream?.getTracks().forEach(t=>t.stop());stream=null;$('c-v').srcObject=null}
 let ac;const beep=()=>{try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1400;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}catch{}};
 function hit(c){const n=Date.now();if(c===sc.last&&n-sc.at<1800){sc.at=n;return}sc.last=c;sc.at=n;beep();const cb=sc.cb;if(!sc.cont)$('scn').close();cb(c)}
 $('scn').addEventListener('close',stop);
@@ -370,7 +374,7 @@ const left=ms=>{const m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60),d=Math.
 const licText=()=>({active:'التطبيق مفعّل على هذا الموبايل',trial:'نسخة تجريبية، باقي '+left(LS.left),expired:'انتهت الفترة التجريبية',clock:'تاريخ الموبايل غير صحيح. صحّحه من إعدادات الموبايل'})[LS.state]||'';
 const locked=()=>!!licNow()&&LS.state!=='active'&&LS.state!=='trial';
 // المسموح بعد القفل: تصفّح البيانات، والنسخة الاحتياطية، والتفعيل
-const OPEN=new Set('go close settings inv pinv per payf sec flt more cust bill state csv bksave bkload bkgo clopen cloud cloudgo lic licsend licok licpaste acc supv sstate print pinok lockn tools pexp goexp yes no golow cart scanx phno'.split(' '));
+const OPEN=new Set('flash zoom go close settings inv pinv per payf sec flt more cust bill state csv bksave bkload bkgo clopen cloud cloudgo lic licsend licok licpaste acc supv sstate print pinok lockn tools pexp goexp yes no golow cart scanx phno'.split(' '));
 function licForm(){if(!licNow())return;form={type:'lic'};const on=LS.state==='active';
   sheet(on?'التطبيق مفعّل':'تفعيل التطبيق',`<p class="${on||LS.state==='trial'?'dim':'bad'}" style="font-weight:600">${licText()}</p>${on||LS.state==='trial'?'':'<p class="dim">بياناتك محفوظة كلها. تقدر تشوفها وتنزّل نسخة منها، وبعد التفعيل تكمل من نفس المكان.</p>'}
   <div class="ln"><span class="sm dim">رقم هذا الجهاز</span><b class="num" style="font-size:19px;white-space:normal;overflow-wrap:anywhere;text-align:center">${esc(LS.device)}</b><button class="b i w" data-a="licsend">إرسال رقم الجهاز</button></div>
@@ -406,7 +410,7 @@ function gone(a,b){const o=[],K={s:['فاتورة بيع',sTot],p:['فاتورة
 // ---------- شطب الدين ----------
 function badForm(){const id=form.id,c=C.get(id);form={type:'bad',id};sheet('شطب دين معدوم',`<p><b>${esc(c.n)}</b> عليه ${M(debt(c))}</p><p class="dim">إذا تأكدت إنه ما راح يدفع: المبلغ ينشال من دينه، وينحسب خسارة بالأرباح اليوم. إذا رجع ودفع، احذف الشطب من حركاته وسجّل الدفعة.</p>${fld('q-a','المبلغ المشطوب',debt(c),dec)}<button class="b w" data-a="badok">شطب الدين</button>`)}
 // ---------- رمز صاحب المحل ----------
-const STAFF=new Set('close cart pay crm cclear cq sale add sec cw wq wsm weighok weighno scansell scanx photo inv bill print cust newc custok payin payout state rcpt pm gf hold unhold till tillok yes no lic licsend licok licpaste pinok'.split(' ')),gated=(a,v)=>!isBoss()&&!STAFF.has(a)&&!(a==='go'&&['home','sell','debt'].includes(v))&&!(a==='xb');
+const STAFF=new Set('flash zoom close cart pay crm cclear cq sale add sec cw wq wsm weighok weighno scansell scanx photo inv bill print cust newc custok payin payout state rcpt pm gf hold unhold till tillok yes no lic licsend licok licpaste pinok'.split(' ')),gated=(a,v)=>!isBoss()&&!STAFF.has(a)&&!(a==='go'&&['home','sell','debt'].includes(v))&&!(a==='xb');
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('24|'+S.ps+'|'+s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 let pinNext=null,bad=0,wait0=0;function pinForm(next){const f0=form;pinNext=()=>{form=f0;next()};form={type:'pin'};sheet('رمز صاحب المحل',`<p class="dim">هذا القسم لصاحب المحل.</p><form id="pnf" class="sh" style="padding:0"><input id="pn" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:center;font-size:24px" aria-label="الرمز"><button class="b w">فتح</button></form><p class="dim sm">نسيت الرمز؟ اكتب كود الاسترجاع اللي طلع لك وقت التفعيل.</p>`);$('pn').focus()}
 async function pinOk(){if(Date.now()<wait0)return toast('انتظر نص دقيقة وجرّب');const h=await hash(digits($('pn').value));if(h!==S.pin&&h!==S.pr){$('pn').value='';if(++bad>=5){bad=0;wait0=Date.now()+3e4}return toast('الرمز غلط')}bad=0;boss=true;const n=pinNext;pinNext=null;close();redraw();n?.()}
@@ -489,7 +493,7 @@ go:v=>go(v,''),newp:()=>prodForm(null,tab==='sell'&&$('s-q').value?(/^\d+$/.test
  'void-s':v=>ask('إلغاء الفاتورة؟','ترجع البضاعة للمخزون وتنحذف من الأرباح.','إلغاء الفاتورة',()=>{const s=find('s',v);close();s&&undoSale(v,s)}),
  'void-p':v=>ask('إلغاء الشراء؟','تنقص الكمية من المخزون، وينشال دينه إذا كان بالدين. راجع رأس مال المنتج بعدها، لأنه ما يرجع لوحده.','إلغاء الشراء',async()=>{const s=find('p',v);close();if(s)try{await cancel('p',v);await moves(s.i.map(l=>[l.i,-l.q]));if(s.u)await oweS(s.u,-(s.m==='debt'?s.oa??r6(pTot(s)-(s.pd||0)):0));toast('انلغى الشراء');redraw()}catch(e){failed(e)}}),
  scansell:()=>scan(c=>code(c,add,add),true,'سكان للبيع'),scanstock:()=>scan(c=>code(c,p=>prodForm(p.id)),false),scanbuy:()=>scan(c=>code(c,addBuy,p=>{addBuy(p)}),false,'سكان للشراء'),
- scanf:()=>scan(c=>{$('f-b').value=c;const d=byCode(c);if(d&&d.id!==form?.id)toast(`هذا الباركود مستخدم للمنتج: ${d.n}`)},false),scanx:()=>$('scn').close(),photo:()=>$('c-f').click(),
+ scanf:()=>scan(c=>{$('f-b').value=c;const d=byCode(c);if(d&&d.id!==form?.id)toast(`هذا الباركود مستخدم للمنتج: ${d.n}`)},false),scanx:()=>$('scn').close(),flash:()=>camSet('c-fl',on=>({torch:on})),zoom:()=>camSet('c-zm',on=>({zoom:on?cam.z:Math.max(1,cam.t.getCapabilities().zoom.min)})),photo:()=>$('c-f').click(),
  auto:(v,b)=>{$('f-b').value=nextNo();b.remove()},
  delp:()=>{const id=form.id,p=P.get(id);ask(`حذف ${p.n}؟`,'ينشال من المخزون والبيع. فواتيره القديمة تبقى.','حذف',async()=>{close();const{id:_,...d}=p,ph=F.get(id);try{await queue('p'+id,()=>again(()=>db.doc('products/'+id).delete()));if(ph)await again(()=>db.doc('photos/'+id).delete());toast(`انحذف ${p.n}`,()=>again(()=>db.doc('products/'+id).set(d)).then(()=>ph&&again(()=>db.doc('photos/'+id).set({d:ph}))).catch(failed))}catch(e){failed(e)}})},
  waste:()=>{const p=P.get(form.id);form={type:'waste',id:p.id,m:'تالف'};sheet('بضاعة طلعت بدون بيع',`<p><b>${esc(p.n)}</b></p>${fld('w-q','كم '+un(p.u).n+'؟',1,dec)}<div class="chips" style="flex-wrap:wrap">${['تالف','انتهت صلاحيته','هدية أو عيّنة','أخذته للبيت'].map((n,i)=>`<button class="${i?'':'on'}" data-a="pm" data-v="${n}">${n}</button>`).join('')}</div><p class="dim sm">تنقص الكمية وتنحسب برأس المال. "أخذته للبيت" ينسجل بالمصروف الشخصي، والباقي خسارة على المحل.</p><button class="b w" data-a="wasteok">تسجيل</button>`)},

@@ -36,15 +36,22 @@ function line(g){ // عتبة محلية ثم أطوال الأشرطة
   const f=out.slice(1);const a=runs(f);if(a)return a;
   // معكوس: نبدأ أيضاً بشريط أسود
   const rv=[...f].reverse();return runs(rv.slice(1))}
-function ean(im){
-  const {width:w,height:h,data:d}=im,vote={};
-  const scan=(n,at)=>{const g=new Uint8Array(n);for(let i=0;i<n;i++){const o=at(i);g[i]=(d[o]*77+d[o+1]*150+d[o+2]*29)>>8}
-    const c=line(g);if(c&&(vote[c]=(vote[c]||0)+1)>=2)return c};
-  const N=36;
-  for(let k=0;k<N;k++){const q=.5+(k%2?1:-1)*Math.ceil(k/2)/(N+1);
-    for(const s of [0,.12,-.12]){const y0=q*h;const c=scan(w,i=>{let y=Math.round(y0+(i-w/2)*s);y=y<0?0:y>=h?h-1:y;return(y*w+i)*4});if(c)return c}
-    const x=Math.round(q*(w-1)),c=scan(h,i=>(i*w+x)*4);if(c)return c}
+const need=c=>c.length==8?4:2; // الرقم القصير أسهل يطلع بالغلط، فنطلب تأكيد أكتر
+const gray=im=>{const d=im.data,n=im.width*im.height,g=new Uint8Array(n);for(let i=0,o=0;i<n;i++,o+=4)g[i]=(d[o]*77+d[o+1]*150+d[o+2]*29)>>8;return g};
+// خطوط قراءة بزاوية معينة على كل الصورة، حتى ينقرأ الباركود المايل والمقلوب والعمودي
+function rays(g,w,h,deg,gap,vote){
+  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=(w*Math.abs(s)+h*Math.abs(c))/2,cx=(w-1)/2,cy=(h-1)/2,buf=new Uint8Array(2*Math.ceil(Math.hypot(w,h))+4),shp=new Uint8Array(buf.length);
+  for(let k=0;k*gap/2<R;k++){const q=(k%2?1:-1)*Math.ceil(k/2)*gap,x0=cx-q*s,y0=cy+q*c;
+    let t0=-1e9,t1=1e9;
+    for(const [p,v,m] of [[x0,c,w-1.01],[y0,s,h-1.01]]){if(Math.abs(v)<1e-9){if(p<0||p>m)t1=-1e9;continue}const A=-p/v,B=(m-p)/v;t0=Math.max(t0,Math.min(A,B));t1=Math.min(t1,Math.max(A,B))}
+    const n=Math.floor((t1-t0)*2);if(n<150)continue;
+    for(let i=0;i<n;i++){const x=Math.max(0,x0+(t0+i/2)*c),y=Math.max(0,y0+(t0+i/2)*s),xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,o=yi*w+xi;
+      buf[i]=(g[o]*(1-fx)+g[o+1]*fx)*(1-fy)+(g[o+w]*(1-fx)+g[o+w+1]*fx)*fy}
+    const b=buf.subarray(0,n);let r=line(b);if(!r){const e=[4,7,10][k%3];for(let i=0;i<n;i++){const z=b[i]*5-2*(b[i<e?0:i-e]+b[i+e<n?i+e:n-1]);shp[i]=z<0?0:z>255?255:z}r=line(shp.subarray(0,n))}if(r&&(vote[r]=(vote[r]||0)+1)>=need(r))return r}
   return null}
+const ANG=[0,90,10,-10,80,100,20,-20,70,110,30,-30,60,120,40,-40,50,130];
+function ean(im,from=0,n=ANG.length,gap=Math.max(6,Math.min(im.width,im.height)/40)){
+  const g=gray(im),vote={};for(let i=0;i<n;i++){const c=rays(g,im.width,im.height,ANG[(from+i)%ANG.length],gap,vote);if(c)return c}return null}
 let nat;const native=async src=>{
   if(nat===undefined){nat=null;try{if('BarcodeDetector'in self){const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar','qr_code'].filter(x=>f.includes(x));if(want.length)nat=new BarcodeDetector({formats:want})}}catch{}}
   if(!nat)return null;try{const r=await nat.detect(src);return r[0]?.rawValue||null}catch{return null}};
@@ -60,10 +67,12 @@ function grab(src,sw,sh,crop,max){const [x,y,w,h]=crop,k=Math.min(1,max/Math.max
   const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(src,x*sw,y*sh,w*sw,h*sh,0,0,cv.width,cv.height);
   return c.getImageData(0,0,cv.width,cv.height)}
 let tick=0;
-async function frame(v){const c=await native(v);if(c)return norm(c);
-  const im=grab(v,v.videoWidth,v.videoHeight,[.04,.2,.92,.6],1100);
-  const e=ean(im);if(e)return norm(e);
-  if(++tick%3==0){const z=await zxing(im,false);if(z)return norm(z)}return null}
+// كل صورة من الكاميرا: الزوايا المستقيمة دايماً، ومعها جزء من الزوايا المايلة بالدور
+async function frame(v){
+  // بس الجزء الظاهر على الشاشة (4:3 من نص الصورة)، حتى ما ينقرأ منتج جنبه بالغلط
+  const r=v.videoWidth/v.videoHeight*.75,cw=Math.min(1,1/r),ch=Math.min(1,r),im=grab(v,v.videoWidth,v.videoHeight,[(1-cw)/2,(1-ch)/2,cw,ch],1300);tick++;const c=await native(cv);if(c)return norm(c);
+  const e=ean(im,0,4)||ean(im,4+tick%2*7,7);if(e)return norm(e);
+  if(tick%4==0){const z=await zxing(im,tick%8==0);if(z)return norm(z)}return null}
 async function photo(file){
   const b=await createImageBitmap(file,{imageOrientation:'from-image'});
   const c=await native(b);if(c)return norm(c);
