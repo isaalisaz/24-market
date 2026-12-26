@@ -1,0 +1,152 @@
++ S=/usr/local/lib/android/sdk
+++ sort -V
+++ tail -1
+++ ls -d /usr/local/lib/android/sdk/build-tools/34.0.0 /usr/local/lib/android/sdk/build-tools/35.0.0 /usr/local/lib/android/sdk/build-tools/35.0.1 /usr/local/lib/android/sdk/build-tools/36.0.0 /usr/local/lib/android/sdk/build-tools/36.1.0
++ BT=/usr/local/lib/android/sdk/build-tools/36.1.0
++ PK=app.ghalla.yamen
++ /usr/local/lib/android/sdk/build-tools/36.1.0/apksigner verify --print-certs old.apk
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/36.1.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=24 market
+Signer #1 certificate SHA-256 digest: 66062989330fffdaa0fe2088ac8a32c4ff6de26960080d79a41d08e652f4b14c
+Signer #1 certificate SHA-1 digest: 3960504aaa361928324b250b7b6edd659d8b0ebe
+Signer #1 certificate MD5 digest: d70dd705b03443695535c7426a5f4b9f
++ /usr/local/lib/android/sdk/build-tools/36.1.0/apksigner verify --print-certs new.apk
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/36.1.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=24 market
+Signer #1 certificate SHA-256 digest: 66062989330fffdaa0fe2088ac8a32c4ff6de26960080d79a41d08e652f4b14c
+Signer #1 certificate SHA-1 digest: 3960504aaa361928324b250b7b6edd659d8b0ebe
+Signer #1 certificate MD5 digest: d70dd705b03443695535c7426a5f4b9f
++ sudo chmod 666 /dev/kvm
++ export ANDROID_AVD_HOME=/home/runner/avd
++ ANDROID_AVD_HOME=/home/runner/avd
++ mkdir -p /home/runner/avd
++ yes
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator platform-tools 'system-images;android-35;google_apis;x86_64'
+yes: standard output: Broken pipe
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd -n a -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
++ ls /home/runner/avd
+a.avd
+a.ini
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ timeout 150 adb wait-for-device
++ /usr/local/lib/android/sdk/emulator/emulator -avd a -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back emulated
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+++ seq 100
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 100)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' 1 = 1 ']'
++ break
++ sleep 15
++ P=io.github.isaalisaz.market24
++ adb install old.apk
+Performing Streamed Install
+Success
++ adb shell am start -W -n io.github.isaalisaz.market24/io.github.isaalisaz.market24.Main
+Starting: Intent { cmp=io.github.isaalisaz.market24/.Main }
+Status: ok
+LaunchState: COLD
+Activity: io.github.isaalisaz.market24/.Main
+TotalTime: 2717
+WaitTime: 2760
+Complete
++ sleep 6
++ adb install -r new.apk
+Performing Streamed Install
+Success
++ adb shell am start -W -n io.github.isaalisaz.market24/io.github.isaalisaz.market24.Main
+Starting: Intent { cmp=io.github.isaalisaz.market24/.Main }
+Status: ok
+LaunchState: COLD
+Activity: io.github.isaalisaz.market24/.Main
+TotalTime: 2012
+WaitTime: 2018
+Complete
++ sleep 8
++ shot 1-new
++ adb exec-out screencap -p
++ adb shell pidof io.github.isaalisaz.market24
+3459
++ adb shell dumpsys package io.github.isaalisaz.market24
++ grep versionName
+    versionName=2.1
++ adb uninstall io.github.isaalisaz.market24
+Success
++ adb install dbg.apk
+Performing Streamed Install
+Success
++ adb shell pm grant io.github.isaalisaz.market24 android.permission.CAMERA
++ adb shell am start -W -n io.github.isaalisaz.market24/io.github.isaalisaz.market24.Main
+Starting: Intent { cmp=io.github.isaalisaz.market24/.Main }
+Status: ok
+LaunchState: COLD
+Activity: io.github.isaalisaz.market24/.Main
+TotalTime: 3050
+WaitTime: 3083
+Complete
++ sleep 10
++ pip install -q websocket-client
++ timeout 600 python3 -u t.py
+UA Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+CAM 1080x1856 t=102.527214 TOOLS true {"t":true}
+MSG ما انقرأ؟ خلي مسافة شبر، وميّل المنتج شوي إذا عم يلمع، أو اكتب الرقم المطبوع تحته.
+READ 4791038235095_a000.jpg 4791038235095 frames 1 ms 742
+READ 4791038235095_a030.jpg 4791038235095 frames 1 ms 261
+READ 4791038235095_a045.jpg 4791038235095 frames 1 ms 213
+READ 4791038235095_a090.jpg 4791038235095 frames 1 ms 136
+READ 4791038235095_a180.jpg 4791038235095 frames 1 ms 188
+READ 4791038235095_a210.jpg 4791038235095 frames 1 ms 156
+READ 4791038235095_a330.jpg 4791038235095 frames 1 ms 187
+READ 4791038235095_low.jpg 4791038235095 frames 1 ms 219
+READ 4791038235095_small.jpg 4791038235095 frames 1 ms 141
+READ 96385074_e835.jpg 96385074 frames 1 ms 183
++ adb logcat -d
++ grep -E 'FATAL|AndroidRuntime: (java|Caused)'
++ tail
